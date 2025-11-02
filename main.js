@@ -81,7 +81,7 @@ function create3DTextGeometry() {
     ];
 
     // Create front and back vertices (extruded along z)
-    for (let i = 0; i < baseShape.length; i++) {
+    for (var i = 0; i < baseShape.length; i++) {
         // Front face vertex (z = +depth/2)
         vertices.push(vec3(baseShape[i][0], baseShape[i][1], extrusionDepth / 2));
         colors.push(baseColor);
@@ -93,14 +93,14 @@ function create3DTextGeometry() {
 
     // Indices for front face (using even indices: 0,2,4,...)
     // Triangulate front polygon with a simple fan from vertex 0 (front face vertices have even indices)
-    for (let i = 1; i < baseShape.length - 1; i++) {
+    for (var i = 1; i < baseShape.length - 1; i++) {
         indices.push(0 * 2);       // front vertex 0
         indices.push(i * 2);       // front vertex i
         indices.push((i + 1) * 2); // front vertex i+1
     }
 
     // Indices for back face (using odd indices: 1,3,5,...), reversed winding order for correct face culling
-    for (let i = 1; i < baseShape.length - 1; i++) {
+    for (var i = 1; i < baseShape.length - 1; i++) {
         indices.push(1);              // back vertex 0 (index 1)
         indices.push((i + 1) * 2 + 1);  // back vertex i+1
         indices.push(i * 2 + 1);        // back vertex i
@@ -112,13 +112,13 @@ function create3DTextGeometry() {
 
 // Create side faces connecting front and back vertices
 function createSideFaces(vertexCount) {
-    for (let i = 0; i < vertexCount; i++) {
-        let next = (i + 1) % vertexCount;
+    for (var i = 0; i < vertexCount; i++) {
+        var next = (i + 1) % vertexCount;
 
-        let frontCurrent = i * 2;      // front vertex index
-        let backCurrent = i * 2 + 1;   // back vertex index
-        let frontNext = next * 2;      // next front vertex
-        let backNext = next * 2 + 1;   // next back vertex
+        var frontCurrent = i * 2;      // front vertex index
+        var backCurrent = i * 2 + 1;   // back vertex index
+        var frontNext = next * 2;      // next front vertex
+        var backNext = next * 2 + 1;   // next back vertex
 
         // First triangle of quad side face
         indices.push(frontCurrent);
