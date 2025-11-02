@@ -22,20 +22,26 @@
     <!-- Vertex Shader --> <!--Topic 3_2 pg5-->  <!--Define transformation matrix-->
     <script id="vertex-shader" type="x-shader/x-vertex">
         attribute vec4 vPosition;
-        uniform mat4 modelViewProjectionMatrix;
+        attribute vec4 vColor;
 
-        void main(){
-            gl_Position = modelViewProjectionMatrix * vPosition;  
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+
+        varying vec4 fColor;
+
+        void main() {
+            gl_Position = projectionMatrix * modelViewMatrix * vPosition;
+            fColor = vColor;
         }
     </script>
 
     <!-- Fragment Shader --> <!--tuto 1--> <!--Define color-->
     <script id="fragment-shader" type="x-shader/x-fragment">
         precision mediump float;
-        uniform vec4 vColor;     
+        varying vec4 fColor;
 
         void main() {
-            gl_FragColor = vColor;
+            gl_FragColor = fColor;
         }
     </script>
 </head>

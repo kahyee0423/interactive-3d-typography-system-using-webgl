@@ -5,10 +5,12 @@
 
 // Common variables
 var canvas, gl, program;
-var posBuffer, colBuffer, vPosition, vColor;
+var posBuffer, colBuffer, idxBuffer;
+var vPosition, vColor;
 var modelViewMatrixLoc, projectionMatrixLoc;
 var modelViewMatrix, projectionMatrix;
 
+// Arrays for 3D text geometry
 var vertices = [];
 var indices = [];
 var colors = [];
@@ -16,151 +18,188 @@ var colors = [];
 // Parameters for extrusion
 var extrusionDepth = 0.5;
 
-// WebGL Buffers
-var vertexBuffer, indexBuffer, colorBuffer;
-
-// Uniform locations
-var modelViewProjectionMatrixLoc, vColorLoc;
+// Base color (RGBA)
+var baseColor = vec4(0.2, 0.2, 1.0, 1.0);
 
 /*-----------------------------------------------------------------------------------*/
 // Initialization
 /*-----------------------------------------------------------------------------------*/
-window.onload = function init() {
-    canvas = document.getElementById("gl-canvas");
 
+window.onload = function init() {
+    // Create geometry first
+    create3DTextGeometry();
+
+    // WebGL setups
+    getUIElement();
+    configWebGL();
+
+    // Render the scene
+    render();
+};
+
+/*-----------------------------------------------------------------------------------*/
+// WebGL Setup Functions
+/*-----------------------------------------------------------------------------------*/
+
+// Retrieve HTML elements
+function getUIElement() {
+    canvas = document.getElementById("gl-canvas");
+}
+
+// Configure WebGL Context
+function configWebGL() {
+    // Initialize WebGL context
     gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
     if (!gl) {
         alert("WebGL isn't available");
         return;
     }
 
-    // Configure WebGL
+    // Viewport & clear settings
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0.9, 0.9, 0.9, 1.0);
     gl.enable(gl.DEPTH_TEST);
 
-    // Load shaders and initialize attribute buffers
+    // Load shaders
     program = initShaders(gl, "vertex-shader", "fragment-shader");
     gl.useProgram(program);
 
-    // Create the 3D text geometry
-    create3DTextGeometry();
-
-    // Setup WebGL buffers
+    // Create and bind buffers
     setupBuffers();
 
-    // Get uniform locations
-    modelViewProjectionMatrixLoc = gl.getUniformLocation(program, "modelViewProjectionMatrix");
-    vColorLoc = gl.getUniformLocation(program, "vColor");
-
-    // Start the rendering loop
-    render();
-};
+    // Get attribute and uniform locations
+    vPosition = gl.getAttribLocation(program, "vPosition");
+    vColor = gl.getAttribLocation(program, "vColor");
+    modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
+    projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
+}
 
 /*-----------------------------------------------------------------------------------*/
 // Geometry Creation
 /*-----------------------------------------------------------------------------------*/
-function create3DTextGeometry() {
-    // Define the 2D vertices for your text (e.g., the letter 'A')
-    var textVertices = [
-        // Front face
-        vec2(0, 1),     // 0
-        vec2(-0.5, -1), // 1
-        vec2(0.5, -1),  // 2
 
-        // Inner triangle
-        vec2(0, 0),        // 3
-        vec2(-0.25, -0.5), // 4
-        vec2(0.25, -0.5)   // 5
+function create3DTextGeometry() {
+    // Simple "A"-like shape
+    var textVertices = [
+        vec2(0, 1),     // 0 top
+        vec2(-0.5, -1), // 1 left
+        vec2(0.5, -1),  // 2 right
+        vec2(0, 0),     // 3 inner top
+        vec2(-0.25, -0.5), // 4 inner left
+        vec2(0.25, -0.5)   // 5 inner right
     ];
 
-    // Create front and back faces
+    // Front & back vertices
     for (var i = 0; i < textVertices.length; i++) {
-        // Front vertices
+        // Front face (z = +depth/2)
         vertices.push(vec3(textVertices[i][0], textVertices[i][1], extrusionDepth / 2.0));
-        // Back vertices
+        colors.push(baseColor);
+
+        // Back face (z = -depth/2)
         vertices.push(vec3(textVertices[i][0], textVertices[i][1], -extrusionDepth / 2.0));
+        colors.push(baseColor);
     }
 
-    // Define the faces (indices) for the front and back
+    // Front face indices
     var frontFaces = [0, 1, 2, 3, 4, 5];
-    var backFaces = [0, 2, 1, 3, 5, 4]; // reversed order for back face
-
-    for (var i = 0; i < frontFaces.length; i++) {
-        indices.push(frontFaces[i] * 2);
-    }
-    for (var i = 0; i < backFaces.length; i++) {
-        indices.push(backFaces[i] * 2 + 1);
+    for (var i = 0; i < frontFaces.length - 2; i++) {
+        indices.push(frontFaces[0] * 2);
+        indices.push(frontFaces[i + 1] * 2);
+        indices.push(frontFaces[i + 2] * 2);
     }
 
-    // Create the side faces (extrusion)
+    // Back face indices (reversed)
+    for (var i = 0; i < frontFaces.length - 2; i++) {
+        indices.push(frontFaces[0] * 2 + 1);
+        indices.push(frontFaces[i + 2] * 2 + 1);
+        indices.push(frontFaces[i + 1] * 2 + 1);
+    }
+
+    // Side faces
     createSideFaces(textVertices.length);
 }
 
+// Create the side extrusion faces
 function createSideFaces(numVertices) {
     for (var i = 0; i < numVertices; i++) {
-        var frontIndex1 = i * 2;
-        var backIndex1 = i * 2 + 1;
-        var frontIndex2 = ((i + 1) % numVertices) * 2;
-        var backIndex2 = ((i + 1) % numVertices) * 2 + 1;
+        var next = (i + 1) % numVertices;
 
-        // Triangle 1
-        indices.push(frontIndex1);
-        indices.push(backIndex1);
-        indices.push(frontIndex2);
+        var front1 = i * 2;
+        var back1 = i * 2 + 1;
+        var front2 = next * 2;
+        var back2 = next * 2 + 1;
 
-        // Triangle 2
-        indices.push(frontIndex2);
-        indices.push(backIndex1);
-        indices.push(backIndex2);
+        // Side face 1
+        indices.push(front1);
+        indices.push(back1);
+        indices.push(front2);
+
+        // Side face 2
+        indices.push(front2);
+        indices.push(back1);
+        indices.push(back2);
     }
 }
 
 /*-----------------------------------------------------------------------------------*/
 // Buffer Setup
 /*-----------------------------------------------------------------------------------*/
+
 function setupBuffers() {
-    // Vertex buffer
-    vertexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+    // Position buffer
+    posBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, flatten(vertices), gl.STATIC_DRAW);
 
+    // Color buffer
+    colBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(colors), gl.STATIC_DRAW);
+
     // Index buffer
-    indexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+    idxBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
 }
 
 /*-----------------------------------------------------------------------------------*/
 // Drawing Function
 /*-----------------------------------------------------------------------------------*/
+
 function drawLogo() {
-    var vPosition = gl.getAttribLocation(program, "vPosition");
-    gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+    // Position attribute
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.vertexAttribPointer(vPosition, 3, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vPosition);
 
-    // Set a baseline color (blue)
-    gl.uniform4fv(vColorLoc, flatten(vec4(0.2, 0.2, 1.0, 1.0)));
+    // Color attribute
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
+    gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vColor);
 
-    // Draw the elements
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+    // Draw the geometry
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
     gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
 }
 
 /*-----------------------------------------------------------------------------------*/
 // Render Loop
 /*-----------------------------------------------------------------------------------*/
+
 function render() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // Create a simple model-view-projection matrix
-    var projection = perspective(45.0, 1.0, 0.1, 100.0);
-    var view = lookAt(vec3(0, 0, 5), vec3(0, 0, 0), vec3(0, 1, 0));
-    var modelViewProjectionMatrix = mult(projection, view);
+    // Setup projection & model view matrices
+    projectionMatrix = ortho(-2, 2, -2, 2, -5, 5);
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
-    gl.uniformMatrix4fv(modelViewProjectionMatrixLoc, false, flatten(modelViewProjectionMatrix));
+    modelViewMatrix = mat4();
+    modelViewMatrix = mult(modelViewMatrix, rotateY(30.0));
+    modelViewMatrix = mult(modelViewMatrix, rotateX(-20.0));
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
 
+    // Draw
     drawLogo();
+
     requestAnimFrame(render);
 }
