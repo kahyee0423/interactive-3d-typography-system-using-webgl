@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Logo</title>
+
+    <!--Link CSS, JS and WebGL-->
+    <script type="text/javascript" src="Common/flatten.js"></script>
+    <script type="text/javascript" src="Common/initShaders.js"></script>
+    <script type="text/javascript" src="Common/initShaders2.js"></script>
+    <script type="text/javascript" src="Common/initShaders3.js"></script>
+    <script type="text/javascript" src="Common/initShadersES6.js"></script>
+    <script type="text/javascript" src="Common/MV.js"></script>
+    <script type="text/javascript" src="Common/MVES6.js"></script>
+    <script type="text/javascript" src="Common/MVnew.js"></script>
+    <script type="text/javascript" src="Common/utility.js"></script>
+
+    <script type="text/javascript" src="main.js"></script>
+    <link rel="stylesheet" type="text/css" href="style.css" />
+
+    <!-- Vertex Shader --> <!--Topic 3_2 pg5-->  <!--Define transformation matrix-->
+    <script id="vertex-shader" type="x-shader/x-vertex">
+        attribute vec4 vPosition;
+        uniform mat4 modelViewProjectionMatrix;
+
+        void main(){
+            gl_Position = modelViewProjectionMatrix * vPosition;  
+        }
+    </script>
+
+    <!-- Fragment Shader --> <!--tuto 1--> <!--Define color-->
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        precision mediump float;
+        uniform vec4 vColor;     
+
+        void main() {
+            gl_FragColor = vColor;
+        }
+    </script>
+</head>
+
+<body>
+    <!--Topic 3_2 pg6--> <!--Define Not Support Canvas-->
+    <canvas id="gl-canvas" width="512" height="512">
+        Oops ... your browser doesn't support the HTML5 canvas element
+    </canvas>
+</body>
+</html>
