@@ -73,12 +73,11 @@ function configWebGL() {
 function create3DTextGeometry() {
     // 2D base shape vertices (A-like shape)
     var baseShape = [
-        vec2(0, 1),       // 0 top
-        vec2(-0.5, -1),   // 1 bottom left
-        vec2(0.5, -1),    // 2 bottom right
-        vec2(0, 0),       // 3 inner top
-        vec2(-0.25, -0.5),// 4 inner bottom left
-        vec2(0.25, -0.5)  // 5 inner bottom right
+        vec2(0, 1),        // top point
+        vec2(-0.5, -1),    // bottom left
+        vec2(-0.25, -0.2), // inner bottom left (start of hole)
+        vec2(0.25, -0.2),  // inner bottom right (end of hole)
+        vec2(0.5, -1)      // bottom right
     ];
 
     // Create front and back vertices (extruded along z)
