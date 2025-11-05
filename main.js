@@ -139,7 +139,6 @@ function drawLogo(gl) {
   window.colBuffer = colBuffer;
   window.indexBuffer = indexBuffer;
   window.indexCount = indices.length;
-
 }
 
 function setColors(gl) {
