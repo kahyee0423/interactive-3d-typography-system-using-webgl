@@ -42,7 +42,7 @@ function drawLogo(gl) {
   const indices = [];
   const colors = [];
 
-  // === Helper: add a box using index-based faces ===
+  // add a box using index-based faces
   function addBox(x, y, z, w, h, d, color) {
     const baseIndex = positions.length / 3;
 
@@ -76,7 +76,7 @@ function drawLogo(gl) {
     faceIndices.forEach(i => indices.push(baseIndex + i));
   }
 
-  // === Define each letter ===
+  // Define each letter 
   const red = [1.0, 0.0, 0.0, 1.0];
   const green = [0.0, 1.0, 0.0, 1.0];
   const blue = [0.0, 0.0, 1.0, 1.0];
@@ -106,7 +106,7 @@ function drawLogo(gl) {
   addBox(offsetE + 0, 65, 0, 60, 20, 30, yellow);
   addBox(offsetE + 0, 130, 0, 80, 20, 30, yellow);
 
-  // === Upload to GPU ===
+  // Upload to GPU 
   const posBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
@@ -119,7 +119,7 @@ function drawLogo(gl) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
 
-  // === Setup shader attributes ===
+  // Setup shader attributes
   const vPosition = gl.getAttribLocation(program, "vPosition");
   gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
   gl.vertexAttribPointer(vPosition, 3, gl.FLOAT, false, 0, 0);
@@ -130,7 +130,7 @@ function drawLogo(gl) {
   gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vColor);
 
-  // === Draw all boxes in one call ===
+  // Draw all boxes in one call 
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
   gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
   
@@ -153,24 +153,24 @@ function setColors(gl) {
 function render() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // === Projection & Model-View Setup ===
+    // Projection & Model-View Setup
     const projectionMatrix = ortho(-100, 600, 300, -200, -500, 500);
     const modelViewMatrix = mult(rotateY(25), rotateX(20));
 
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
 
-    // === Bind position buffer ===
+    // Bind position buffer 
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.vertexAttribPointer(vPosition, 3, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vPosition);
 
-    // === Bind color buffer ===
+    // Bind color buffer 
     gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
     gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vColor);
 
-    // === Bind index buffer & draw ===
+    // Bind index buffer & draw 
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
 }
