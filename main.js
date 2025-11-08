@@ -47,6 +47,7 @@ function getUIElement(){
     // Start or continue the animation
     startBtn.onclick = function(){
         animationFlag = true;
+        startBtn.disabled = true;
         resetBtn.disabled = true;
         updateAnimationFrame();
     };
@@ -54,6 +55,7 @@ function getUIElement(){
     // Stop the animation 
     stopBtn.onclick = function(){
         animationFlag = false;
+        startBtn.disabled = false;
         resetBtn.disabled = false;
         window.cancelAnimationFrame(animationFrame);
     };
