@@ -1,10 +1,16 @@
 "use strict";
 
+// Variable declaration
 var canvas, gl, program;
 var posBuffer, colBuffer, indexBuffer;
 var vPosition, vColor;
 var modelViewMatrixLoc, projectionMatrixLoc;
+var modelViewMatrix;
 var indexCount = 0;
+
+var startBtn, stopBtn, resetBtn;
+var theta = [0,0,0];
+var animationFlag = false, animationFrame = 0, animationSequence = 0, scaleNum = 1;
 
 window.onload = function init() {
     canvas = document.getElementById("gl-canvas");
@@ -20,26 +26,61 @@ window.onload = function init() {
 
     program = initShaders(gl, "vertex-shader", "fragment-shader");
     gl.useProgram(program);
-
+    
     vPosition = gl.getAttribLocation(program, "vPosition");
     vColor = gl.getAttribLocation(program, "vColor");
+
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 
-    drawWord(gl, "RGBA");
+    drawWord(gl, "RGBA"); // By default word shown
+    getUIElement();
     render();
 };
 
+// Retrive elements from HTML and store to corresponding variables
+function getUIElement(){
+    startBtn = document.getElementById("start-btn");
+    stopBtn = document.getElementById("stop-btn");
+    resetBtn = document.getElementById("reset-btn");
+
+    // Start or continue the animation
+    startBtn.onclick = function(){
+        animationFlag = true;
+        resetBtn.disabled = true;
+        updateAnimationFrame();
+    };
+
+    // Stop the animation 
+    stopBtn.onclick = function(){
+        animationFlag = false;
+        resetBtn.disabled = false;
+        window.cancelAnimationFrame(animationFrame);
+    };
+
+    // Reset variables default values
+    resetBtn.onclick = function(){
+        theta = [0, 0, 0];
+        scaleNum = 1;
+        animationSequence = 0;
+        render();
+    }
+}
+
+// Function called in html when click 'generateLogo' button from web
 function generateLogo() {
+    // Get word input by user
     const word = document.getElementById("wordInput").value.toUpperCase().trim();
     if (word.length < 3 || word.length > 4) {
         alert("Please enter a 3-4 letter word (A-Z).");
         return;
     }
+    // Draw the word input by user
     drawWord(gl, word);
     render();
 }
 
+// Function called in init() and generateLogo()
 function drawWord(gl, word) {
     const positions = [];
     const indices = [];
@@ -51,7 +92,7 @@ function drawWord(gl, word) {
     const baseY = 0;
     const color = [0.6, 0.2, 1.0, 1.0]; // Base color (purple tint)
 
-    // Add box (core primitive)
+    // Add box (core primitive) - Creates a 3D rectangular prism
     function addBox(positions, indices, colors, x, y, z, w, h, d, color) {
         const baseIndex = positions.length / 3;
         const verts = [
@@ -68,6 +109,7 @@ function drawWord(gl, word) {
         faceIndices.forEach(i => indices.push(baseIndex + i));
     }
 
+    // Creates rotated 3D boxes for slanted letter parts
     function addRotatedBox(positions, indices, colors, x, y, z, length, thick, depth, color, angleDeg) {
         const baseIndex = positions.length / 3;
         const angle = angleDeg * Math.PI / 180.0;
@@ -278,6 +320,22 @@ function drawWord(gl, word) {
         offsetX += 160; // spacing between letters
     }
 
+    // Adjust the default pivot point of the word
+    let minX = Infinity, maxX = -Infinity;
+    // Get the leftmost and rightmost points
+    for (let i = 0; i < positions.length; i += 3) {
+        minX = Math.min(minX, positions[i]);
+        maxX = Math.max(maxX, positions[i]);
+    }
+
+    // Find the horizontal center
+    let centerX = (minX + maxX) / 2;
+
+    // Shift all vertices so that the middle is at x = 0
+    for (let i = 0; i < positions.length; i += 3) {
+        positions[i] -= centerX;
+    }
+
     // Upload buffers
     posBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
@@ -295,12 +353,21 @@ function drawWord(gl, word) {
 }
 
 function render() {
+    // Cancel animation frame
+    if(animationFlag){
+        animationFlag = false;
+        window.cancelAnimationFrame(animationFrame);
+    }
+
+    // Clear color and depth buffer
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    const projectionMatrix = ortho(-100, 600, 300, -200, -500, 500);
-    const modelViewMatrix = mult(rotateY(25), rotateX(20));
-
+    //const projectionMatrix = ortho(-400, 500, 300, -200, -500, 500);
+    const projectionMatrix = ortho(-600, 800, 600, -500, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+
+    modelViewMatrix = mat4();
+    modelViewMatrix = mult(rotateY(25), rotateX(20));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
 
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
@@ -313,4 +380,92 @@ function render() {
 
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+}
+
+// Handle word animation sequences
+function updateAnimationFrame(){
+    // Clear color and depth buffer before render new frame
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // Animation sequence
+    switch (animationSequence) {
+        case 0: // Rotate to the right by 180 degrees (by z axis)
+            theta[2] += 1;
+            if(theta[2] >= 180){
+                theta[2] = 180;
+                animationSequence++
+            }
+            break;
+        case 1: // Rotate to the back to 0 degrees (by z axis)
+            theta[2] -= 1;
+            if(theta[2] <= 0){
+                theta[2] = 0;
+                animationSequence++
+            }
+            break;
+        case 2: // Rotate to the left by 180 degrees (by z axis)
+            theta[2] -= 1;
+            if(theta[2] <= -180){
+                theta[2] = -180;
+                animationSequence++
+            }
+            break;
+        case 3: // Rotate to the back to 0 degrees (by z axis)
+            theta[2] += 1;
+            if(theta[2] >= 0){
+                theta[2] = 0;
+                animationSequence++
+            }
+            break;
+        case 4: // Enlargement: Scale up the word by 2.5
+            scaleNum += 0.02;
+            if(scaleNum >=2.5){
+                scaleNum = 2.5;
+                animationSequence++;
+            }   
+            break; 
+        // "Move about loop start": 
+        case 5: // Rotate to the left by 360 degrees (by y axis)
+            theta[1] -= 1;
+            if(theta[1] <= -360){
+                theta[1] = -360;
+                animationSequence++
+            }
+            break;
+        
+        case 6: // Rotate to the right by 360 degrees (by y axis)
+            theta[1] += 1;
+            if(theta[1] >= 0){
+                theta[1] = 0;
+                animationSequence++
+            }
+            break;
+        case 7: // Rotate to the left by 360 degrees (by z axis)
+            theta[2] -= 1;
+            if(theta[2] <= -360){
+                theta[2] = 0;
+                animationSequence++
+            }
+            break;
+        default: // Set the animation sequence to 5 again to loop the sequence after word enlargement
+            animationSequence = 5;
+            break;
+    }
+
+    // Set model view matrix for vertex transformation
+    modelViewMatrix = mat4();
+    modelViewMatrix = mult(modelViewMatrix, rotateY(25)); 
+    modelViewMatrix = mult(modelViewMatrix, rotateX(20));
+    modelViewMatrix = mult(modelViewMatrix, rotateZ(theta[2]));
+    modelViewMatrix = mult(modelViewMatrix, scale(scaleNum, scaleNum, 1));
+    modelViewMatrix = mult(modelViewMatrix, rotateY(theta[1])); 
+    modelViewMatrix = mult(modelViewMatrix, rotateX(theta[0]));    
+
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
+
+    // Draw the primitive
+    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+
+    // Schedule next frame
+    animationFrame = window.requestAnimationFrame(updateAnimationFrame);
 }
