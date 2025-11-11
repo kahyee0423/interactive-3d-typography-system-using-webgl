@@ -49,6 +49,8 @@ function getUIElement(){
         animationFlag = true;
         startBtn.disabled = true;
         resetBtn.disabled = true;
+        // disable sliders/controls while animating
+        if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
         updateAnimationFrame();
     };
 
@@ -58,6 +60,8 @@ function getUIElement(){
         startBtn.disabled = false;
         resetBtn.disabled = false;
         window.cancelAnimationFrame(animationFrame);
+        // re-enable sliders/controls
+        if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
     };
 
     // Reset variables default values
@@ -66,6 +70,7 @@ function getUIElement(){
         scaleNum = 1;
         animationSequence = 0;
         render();
+        if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
     }
 }
 
@@ -88,11 +93,23 @@ function drawWord(gl, word) {
     const indices = [];
     const colors = [];
 
-    const depth = 30;      // Extrusion depth
+    // Use extrusion depth from controls if available. Map slider (0.1-2.0) to depth scale.
+    var depthScale = 0.5;
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.extrusionDepth) depthScale = c.extrusionDepth;
+    }
+    const depth = 30 * depthScale;      // Extrusion depth
     const thick = 20;      // Stroke width
     const height = 150;    // Letter height
     const baseY = 0;
-    const color = [0.6, 0.2, 1.0, 1.0]; // Base color (purple tint)
+    // Use logo color from controls if available
+    var colorRGB = [0.6, 0.2, 1.0];
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.logoColor) colorRGB = c.logoColor;
+    }
+    const color = [colorRGB[0], colorRGB[1], colorRGB[2], 1.0]; // Base color (RGBA)
 
     // Add box (core primitive) - Creates a 3D rectangular prism
     function addBox(positions, indices, colors, x, y, z, w, h, d, color) {
@@ -364,8 +381,17 @@ function render() {
     // Clear color and depth buffer
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    //const projectionMatrix = ortho(-400, 500, 300, -200, -500, 500);
-    const projectionMatrix = ortho(-600, 800, 600, -500, -800, 800);
+    // Use camera zoom from controls to adjust orthographic frustum
+    var zoom = 1.0;
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.cameraZoom) zoom = c.cameraZoom;
+    }
+    const left = -600 / zoom;
+    const right = 800 / zoom;
+    const top = 600 / zoom;
+    const bottom = -500 / zoom;
+    const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
     modelViewMatrix = mat4();
@@ -392,35 +418,61 @@ function updateAnimationFrame(){
     // Animation sequence
     switch (animationSequence) {
         case 0: // Rotate to the right by 180 degrees (by z axis)
-            theta[2] += 1;
+            // Speed multiplier from controls
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[2] += 1 * speed;
             if(theta[2] >= 180){
                 theta[2] = 180;
                 animationSequence++
             }
             break;
         case 1: // Rotate to the back to 0 degrees (by z axis)
-            theta[2] -= 1;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[2] -= 1 * speed;
             if(theta[2] <= 0){
                 theta[2] = 0;
                 animationSequence++
             }
             break;
         case 2: // Rotate to the left by 180 degrees (by z axis)
-            theta[2] -= 1;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[2] -= 1 * speed;
             if(theta[2] <= -180){
                 theta[2] = -180;
                 animationSequence++
             }
             break;
         case 3: // Rotate to the back to 0 degrees (by z axis)
-            theta[2] += 1;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[2] += 1 * speed;
             if(theta[2] >= 0){
                 theta[2] = 0;
                 animationSequence++
             }
             break;
         case 4: // Enlargement: Scale up the word by 2.5
-            scaleNum += 0.02;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            scaleNum += 0.02 * speed;
             if(scaleNum >=2.5){
                 scaleNum = 2.5;
                 animationSequence++;
@@ -428,7 +480,12 @@ function updateAnimationFrame(){
             break; 
         // "Move about loop start": 
         case 5: // Rotate to the left by 360 degrees (by y axis)
-            theta[1] -= 1;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[1] -= 1 * speed;
             if(theta[1] <= -360){
                 theta[1] = -360;
                 animationSequence++
@@ -436,14 +493,24 @@ function updateAnimationFrame(){
             break;
         
         case 6: // Rotate to the right by 360 degrees (by y axis)
-            theta[1] += 1;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[1] += 1 * speed;
             if(theta[1] >= 0){
                 theta[1] = 0;
                 animationSequence++
             }
             break;
         case 7: // Rotate to the left by 360 degrees (by z axis)
-            theta[2] -= 1;
+            var speed = 1.0;
+            if (typeof getControls === 'function') {
+                const c = getControls();
+                if (c && c.animationSpeed) speed = c.animationSpeed;
+            }
+            theta[2] -= 1 * speed;
             if(theta[2] <= -360){
                 theta[2] = 0;
                 animationSequence++
@@ -462,6 +529,19 @@ function updateAnimationFrame(){
     modelViewMatrix = mult(modelViewMatrix, scale(scaleNum, scaleNum, 1));
     modelViewMatrix = mult(modelViewMatrix, rotateY(theta[1])); 
     modelViewMatrix = mult(modelViewMatrix, rotateX(theta[0]));    
+
+    // Update projection as well in case camera zoom changed
+    var zoom = 1.0;
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.cameraZoom) zoom = c.cameraZoom;
+    }
+    const left = -600 / zoom;
+    const right = 800 / zoom;
+    const top = 600 / zoom;
+    const bottom = -500 / zoom;
+    const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
 

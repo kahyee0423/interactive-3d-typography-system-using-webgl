@@ -1,0 +1,450 @@
+/* ============================================
+   3D Logo - Global Styles
+   ============================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+}
+
+/* ============================================
+   Layout Container
+   ============================================ */
+
+.container {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* ============================================
+   Sidebar Panel
+   ============================================ */
+
+.sidebar {
+    width: 340px;
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    padding: 25px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transition: all 0.3s ease;
+}
+
+.sidebar:hover {
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+}
+
+/* Scrollbar styling */
+.sidebar::-webkit-scrollbar {
+    width: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* ============================================
+   Section Titles
+   ============================================ */
+
+.section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #2c3e50;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 20px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #3498db;
+    display: block;
+}
+
+.section-title:first-child {
+    margin-top: 0;
+}
+
+/* ============================================
+   Control Groups
+   ============================================ */
+
+.control-group {
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ============================================
+   Labels
+   ============================================ */
+
+label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #34495e;
+    display: block;
+}
+
+.control-row label {
+    flex-shrink: 0;
+    min-width: 120px;
+}
+
+/* ============================================
+   Input Fields & Buttons
+   ============================================ */
+
+input[type="text"],
+input[type="range"],
+select {
+    padding: 8px 10px;
+    border: 2px solid #ecf0f1;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: all 0.2s ease;
+    background: #fff;
+}
+
+input[type="text"]:focus,
+input[type="range"]:focus,
+select:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 8px rgba(52, 152, 219, 0.3);
+}
+
+input[type="text"] {
+    width: 100%;
+}
+
+select {
+    width: 100%;
+    cursor: pointer;
+}
+
+/* Range slider styling */
+input[type="range"] {
+    width: 100%;
+    height: 6px;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px #fff, 0 0 0 5px #3498db, 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+    border: 2px solid #2980b9;
+    position: relative;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px #fff, 0 0 0 5px #2980b9, 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    cursor: pointer;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 2px #3498db, 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 2px #2980b9, 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, #3498db, #2980b9);
+    height: 6px;
+    border-radius: 3px;
+}
+
+input[type="range"]::-moz-range-track {
+    background: transparent;
+    border: none;
+}
+
+input[type="range"]::-moz-range-progress {
+    background: linear-gradient(to right, #3498db, #2980b9);
+    height: 6px;
+    border-radius: 3px;
+}
+
+/* Range value display */
+.range-value {
+    font-size: 12px;
+    font-weight: 700;
+    color: #3498db;
+    min-width: 35px;
+    text-align: right;
+}
+
+/* ============================================
+   Buttons
+   ============================================ */
+
+button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Generate Logo Button */
+.btn-generate {
+    background: linear-gradient(135deg, #27ae60, #229954);
+    color: white;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.btn-generate:hover:not(:disabled) {
+    background: linear-gradient(135deg, #229954, #1e8449);
+}
+
+/* Animation Control Buttons */
+.button-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.button-group button {
+    flex: 1;
+    padding: 10px 8px;
+}
+
+.btn-start {
+    background: linear-gradient(135deg, #27ae60, #229954);
+    color: white;
+}
+
+.btn-start:hover:not(:disabled) {
+    background: linear-gradient(135deg, #229954, #1e8449);
+}
+
+.btn-stop {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: white;
+}
+
+.btn-stop:hover:not(:disabled) {
+    background: linear-gradient(135deg, #c0392b, #a93226);
+}
+
+.btn-reset {
+    background: linear-gradient(135deg, #f39c12, #d68910);
+    color: white;
+}
+
+.btn-reset:hover:not(:disabled) {
+    background: linear-gradient(135deg, #d68910, #ba4a00);
+}
+
+.btn-reset-all {
+    background: linear-gradient(135deg, #9b59b6, #8e44ad);
+    color: white;
+    width: 100%;
+    margin-top: 16px;
+}
+
+.btn-reset-all:hover:not(:disabled) {
+    background: linear-gradient(135deg, #8e44ad, #7d3c98);
+}
+
+/* ============================================
+   Color Pickers
+   ============================================ */
+
+input[type="color"] {
+    width: 50px;
+    height: 40px;
+    border: 2px solid #ecf0f1;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+input[type="color"]:hover {
+    border-color: #3498db;
+    box-shadow: 0 0 8px rgba(52, 152, 219, 0.3);
+}
+
+.color-input-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ============================================
+   Preset Color Buttons
+   ============================================ */
+
+.preset-colors-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.preset-color-btn {
+    width: 40px;
+    height: 40px;
+    border: 2px solid #ecf0f1;
+    border-radius: 6px;
+    padding: 0;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.preset-color-btn:hover:not(:disabled) {
+    border-color: #34495e;
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.preset-color-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+/* ============================================
+   Main Canvas Area
+   ============================================ */
+
+.canvas-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+canvas {
+    border: 2px solid #bdc3c7;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+}
+
+canvas:hover {
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================
+   Responsive Design
+   ============================================ */
+
+@media (max-width: 1024px) {
+    .container {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .sidebar {
+        width: 100%;
+        max-height: 400px;
+    }
+
+    .canvas-container {
+        width: 100%;
+        justify-content: center;
+    }
+
+    canvas {
+        width: 100%;
+        max-width: 512px;
+        height: auto;
+    }
+}
+
+/* ============================================
+   Animations & Transitions
+   ============================================ */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.sidebar {
+    animation: fadeIn 0.3s ease;
+}
+
+/* ============================================
+   Utility Classes
+   ============================================ */
+
+.control-label-value {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}

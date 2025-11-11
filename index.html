@@ -17,6 +17,7 @@
     <script type="text/javascript" src="Common/utility.js"></script>
 
     <script type="text/javascript" src="main.js"></script>
+    <script type="text/javascript" src="controls.js"></script>
     <link rel="stylesheet" type="text/css" href="style.css" />
 
     <!-- Vertex Shader --> <!--Topic 3_2 pg5-->  <!--Define transformation matrix-->
@@ -47,16 +48,96 @@
 </head>
 
 <body>
-    <div style="text-align:center; margin: 10px;">
-        <input type="text" id="wordInput" placeholder="Enter 3-4 letter word" maxlength="4" style="padding:5px; font-size:16px;">
-        <button onclick="generateLogo()">Generate Logo</button>
-        <input type="button" id="start-btn" value="Start">
-        <input type="button" id="stop-btn" value="Stop">
-        <input type="button" id="reset-btn" value="Reset">
+    <div class="container">
+        <!-- Left: Controls Sidebar -->
+        <aside class="sidebar">
+            <!-- Text Input Section -->
+            <div class="control-group">
+                <label for="wordInput">Word Input</label>
+                <input type="text" id="wordInput" placeholder="Enter 3-4 letter word" maxlength="4">
+                <button class="btn-generate" onclick="generateLogo()">Generate Logo</button>
+            </div>
+
+            <!-- Animation Control Buttons -->
+            <span class="section-title">Animation Controls</span>
+            <div class="button-group">
+                <button class="btn-start" id="start-btn">Start</button>
+                <button class="btn-stop" id="stop-btn">Stop</button>
+                <button class="btn-reset" id="reset-btn">Reset</button>
+            </div>
+
+            <!-- Properties Section -->
+            <span class="section-title">3D Properties</span>
+
+            <!-- Extrusion Depth Slider -->
+            <div class="control-group">
+                <div class="control-label-value">
+                    <label for="extrusionSlider">Extrusion Depth</label>
+                    <span class="range-value" id="extrusionValue">0.5</span>
+                </div>
+                <input type="range" id="extrusionSlider" min="0.1" max="2.0" step="0.1">
+            </div>
+
+            <!-- Animation Speed Slider -->
+            <div class="control-group">
+                <div class="control-label-value">
+                    <label for="animationSpeedSlider">Animation Speed</label>
+                    <span class="range-value" id="speedValue">1.0</span>
+                </div>
+                <input type="range" id="animationSpeedSlider" min="0.1" max="3.0" step="0.1">
+            </div>
+
+            <!-- Camera Zoom Slider -->
+            <div class="control-group">
+                <div class="control-label-value">
+                    <label for="cameraZoomSlider">Camera Zoom</label>
+                    <span class="range-value" id="zoomValue">1.0</span>
+                </div>
+                <input type="range" id="cameraZoomSlider" min="0.5" max="3.0" step="0.1">
+            </div>
+
+            <!-- Color Section -->
+            <span class="section-title">Colors</span>
+
+            <!-- Logo Color Picker -->
+            <div class="control-group">
+                <label for="logoColorPicker">Logo Color</label>
+                <div class="color-input-group">
+                    <input type="color" id="logoColorPicker" value="#FF0000">
+                </div>
+            </div>
+
+            <!-- Preset Color Buttons -->
+            <div class="control-group">
+                <label>Preset Colors</label>
+                <div class="preset-colors-container">
+                    <button class="preset-color-btn" data-color="red" style="background-color: red;" title="Red"></button>
+                    <button class="preset-color-btn" data-color="green" style="background-color: green;" title="Green"></button>
+                    <button class="preset-color-btn" data-color="blue" style="background-color: blue;" title="Blue"></button>
+                    <button class="preset-color-btn" data-color="yellow" style="background-color: gold;" title="Yellow"></button>
+                    <button class="preset-color-btn" data-color="cyan" style="background-color: cyan;" title="Cyan"></button>
+                    <button class="preset-color-btn" data-color="magenta" style="background-color: magenta;" title="Magenta"></button>
+                </div>
+            </div>
+
+            <!-- Background Color Picker -->
+            <div class="control-group">
+                <label for="bgColorPicker">Background Color</label>
+                <div class="color-input-group">
+                    <input type="color" id="bgColorPicker" value="#E6E6E6">
+                </div>
+            </div>
+            <!-- Reset All Controls Button -->
+            <button class="btn-reset-all" id="resetControlsBtn">Reset All Controls</button>
+        </aside>
+
+        <!-- Right: Canvas / Program area -->
+        <main class="canvas-container">
+            <!--Topic 3_2 pg6--> <!--Define Not Support Canvas-->
+            <canvas id="gl-canvas" width="512" height="512">
+                Oops ... your browser doesn't support the HTML5 canvas element
+            </canvas>
+        </main>
     </div>
-    <!--Topic 3_2 pg6--> <!--Define Not Support Canvas-->
-    <canvas id="gl-canvas" width="512" height="512">
-        Oops ... your browser doesn't support the HTML5 canvas element
-    </canvas>
 </body>
 </html>
