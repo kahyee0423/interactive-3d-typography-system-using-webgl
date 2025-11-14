@@ -1,18 +1,9 @@
-/**
- * controls.js
- * Handles all UI controls for the 3D text animation
- * Manages: buttons, sliders, color pickers, dropdown menus
- * Controls: extrusion depth, animation speed, logo color
- */
-
-"use strict";
-
 // Control variables
 var controls = {
     extrusionDepth: 0.5,        // Extrusion depth of 3D text (0.1 - 2.0)
     animationSpeed: 1.0,        // Speed of animation (0.1 - 3.0)
-    logoColor: [1.0, 0.0, 0.0], // RGB color of logo (default: red)
     cameraZoom: 1.0,            // Camera zoom level (0.5 - 3.0)
+    logoColor: [1.0, 0.0, 0.0], // RGB color of logo (default: red)
 };
 
 // Initialize all UI controls
@@ -62,6 +53,16 @@ function initializeControls() {
         });
     }
 
+    // Preset color buttons
+    const presetButtons = document.querySelectorAll(".preset-color-btn");
+    presetButtons.forEach(btn => {
+        btn.addEventListener("click", function() {
+            if (window.animationFlag) return; // prevent change while animating
+            const colorName = this.getAttribute("data-color");
+            applyPresetColor(colorName);
+        });
+    });
+
     // Background Color Picker
     const bgColorPicker = document.getElementById("bgColorPicker");
     if (bgColorPicker) {
@@ -80,16 +81,6 @@ function initializeControls() {
         });
     }
 
-    // Preset color buttons
-    const presetButtons = document.querySelectorAll(".preset-color-btn");
-    presetButtons.forEach(btn => {
-        btn.addEventListener("click", function() {
-            if (window.animationFlag) return; // prevent change while animating
-            const colorName = this.getAttribute("data-color");
-            applyPresetColor(colorName);
-        });
-    });
-
     console.log("Controls initialized successfully");
     // Ensure displays reflect initial control values
     updateExtrusionDisplay(controls.extrusionDepth);
@@ -97,10 +88,6 @@ function initializeControls() {
     updateZoomDisplay(controls.cameraZoom);
 }
 
-/**
- * Enable or disable control inputs (used while animation is running)
- * @param {boolean} disabled
- */
 function setControlsDisabled(disabled) {
     const ids = [
         "extrusionSlider",
@@ -112,20 +99,16 @@ function setControlsDisabled(disabled) {
     ];
     ids.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.disabled = disabled;
+        if (el) 
+            el.disabled = disabled;
     });
 
     // Disable preset color buttons separately
     const presetButtons = document.querySelectorAll(".preset-color-btn");
     presetButtons.forEach(btn => btn.disabled = disabled);
-
-    // Keep Start/Stop/Reset buttons handled by main.js
 }
 
-/**
- * Update the extrusion depth display value
- * @param {number} value - The extrusion depth value
- */
+// Update the extrusion depth display value
 function updateExtrusionDisplay(value) {
     const display = document.getElementById("extrusionValue");
     if (display) {
@@ -133,10 +116,7 @@ function updateExtrusionDisplay(value) {
     }
 }
 
-/**
- * Update the animation speed display value
- * @param {number} value - The animation speed value
- */
+// Update the animation speed display value
 function updateSpeedDisplay(value) {
     const display = document.getElementById("speedValue");
     if (display) {
@@ -144,10 +124,7 @@ function updateSpeedDisplay(value) {
     }
 }
 
-/**
- * Update the camera zoom display value
- * @param {number} value - The zoom level value
- */
+// Update the camera zoom display value
 function updateZoomDisplay(value) {
     const display = document.getElementById("zoomValue");
     if (display) {
@@ -155,11 +132,7 @@ function updateZoomDisplay(value) {
     }
 }
 
-/**
- * Convert RGB array to hex color string
- * @param {Array} rgb - RGB values as [r, g, b] in range 0-1
- * @returns {string} Hex color string (e.g., "#FF0000")
- */
+// Convert RGB array to hex color string
 function rgbToHex(rgb) {
     const r = Math.round(rgb[0] * 255).toString(16).padStart(2, '0');
     const g = Math.round(rgb[1] * 255).toString(16).padStart(2, '0');
@@ -167,18 +140,21 @@ function rgbToHex(rgb) {
     return "#" + r + g + b;
 }
 
-/**
- * Convert hex color string to RGB object
- * @param {string} hex - Hex color string (e.g., "#FF0000")
- * @returns {Object} Object with r, g, b properties
- */
+// Convert hex color string to RGB object
 function hexToRgb(hex) {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result ? {
+    if (result) {
+    return {
         r: parseInt(result[1], 16),
         g: parseInt(result[2], 16),
         b: parseInt(result[3], 16)
-    } : { r: 255, g: 0, b: 0 };
+    };
+} else {
+    return {
+        r: 255,
+        g: 0,
+        b: 0
+    };
+}
 }
 
 /**
