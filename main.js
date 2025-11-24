@@ -44,23 +44,67 @@ window.onload = function init() {
 };
 
 // Retrive elements from HTML and store to corresponding variables
-function getUIElement(){
+function getUIElement() {
     startBtn = document.getElementById("start-btn");
     stopBtn = document.getElementById("stop-btn");
     resetBtn = document.getElementById("reset-btn");
     mvDiagonalBtn = document.getElementById("mvDiagonal-btn");
-    backgroundFile = document.getElementById("bgFile")
+    backgroundFile = document.getElementById("bgFile");
 
     // Extrusion Slider Event Listener
     document.getElementById("extrusionSlider").oninput = function() {
-        // Re-draw the geometry using the saved currentWord
-        // drawWord checks the slider value internally via getControls()
-        drawWord(gl, currentWord); 
+        drawWord(gl, currentWord); // Uses custom word
+        render();
+    };
+
+    // Handle Reset All Controls
+    document.getElementById("resetControlsBtn").onclick = function() {
+        // Stop Animation
+        animationFlag = false;
+        mvDiagonalFlag = false;
+        window.cancelAnimationFrame(animationFrame);
+        startBtn.disabled = false;
+        resetBtn.disabled = false;
+        mvDiagonalBtn.disabled = false;
+
+        // Reset Transformation Variables
+        theta = [0, 0, 0];
+        move = [0, 0, 0];
+        scaleNum = 1;
+        animationSequence = 0;
+        pathSeq = 0;
+
+        // Reset HTML Sliders & Colors to defaults
+        // Extrusion
+        document.getElementById("extrusionSlider").value = 0.5;
+        document.getElementById("extrusionValue").innerText = "0.5";
+        
+        // Speed
+        document.getElementById("animationSpeedSlider").value = 1.0;
+        document.getElementById("speedValue").innerText = "1.0";
+        
+        // Zoom
+        document.getElementById("cameraZoomSlider").value = 1.0;
+        document.getElementById("zoomValue").innerText = "1.0";
+        
+        // Colors
+        document.getElementById("logoColorPicker").value = "#FF0000"; // Red
+        document.getElementById("bgColorPicker").value = "#E6E6E6";   // Grey
+
+        // Background Image
+        document.getElementById("bgFile").value = "";
+        canvas.style.backgroundImage = '';
+
+        // 4. Re-enable controls if they were disabled
+        if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
+
+        // 5. CRITICAL: Redraw using 'currentWord' so it doesn't revert to HALE
+        drawWord(gl, currentWord);
         render();
     };
 
     // Start or continue the animation
-    startBtn.onclick = function(){
+    startBtn.onclick = function() {
         animationFlag = true;
         startBtn.disabled = true;
         resetBtn.disabled = true;
@@ -71,7 +115,7 @@ function getUIElement(){
     };
 
     // Stop the animation 
-    stopBtn.onclick = function(){
+    stopBtn.onclick = function() {
         animationFlag = false;
         startBtn.disabled = false;
         resetBtn.disabled = false;
@@ -81,8 +125,8 @@ function getUIElement(){
         if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
     };
 
-    // Reset variables default values
-    resetBtn.onclick = function(){
+    // Reset variables default values (Animation Reset only)
+    resetBtn.onclick = function() {
         theta = [0, 0, 0];
         move = [0, 0, 0];
         scaleNum = 1;
@@ -94,7 +138,7 @@ function getUIElement(){
     }
 
     // Start the diagonal animation
-    mvDiagonalBtn.onclick = function(){
+    mvDiagonalBtn.onclick = function() {
         animationFlag = false;
         window.cancelAnimationFrame(animationFrame);
         startBtn.disabled = true;
@@ -105,12 +149,12 @@ function getUIElement(){
     }
 
     // Handle background image file selection
-    backgroundFile.onchange = function(event){
+    backgroundFile.onchange = function(event) {
         // Get the selected file from the file input
         const file = event.target.files[0];
 
         // Validate that the selected file is a PNG image
-        if(file.type != 'image/png') {
+        if (file.type != 'image/png') {
             alert('Please select a PNG file');
             event.target.value = '';
             return;
@@ -120,7 +164,6 @@ function getUIElement(){
 
         reader.onload = function(e) {
             const canvas = document.getElementById("gl-canvas");
-
             // Set the loaded image as canvas background
             canvas.style.backgroundImage = `url('${e.target.result}')`;
         };
