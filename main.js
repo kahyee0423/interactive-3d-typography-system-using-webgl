@@ -57,6 +57,22 @@ function getUIElement() {
         render();
     };
 
+    document.getElementById("logoColorPicker").oninput = function() {
+        // When color changes, must regenerate the buffers with the new color and the CURRENT word
+        drawWord(gl, currentWord);
+        render();
+    };
+
+    // Preset Color Buttons Listeners
+    // Get all buttons with the class 'preset-color-btn'
+    var presetBtns = document.getElementsByClassName("preset-color-btn");
+    for (var i = 0; i < presetBtns.length; i++) {
+        presetBtns[i].onclick = function() {
+            drawWord(gl, currentWord);
+            render();
+        };
+    }
+
     // Handle Reset All Controls
     document.getElementById("resetControlsBtn").onclick = function() {
         // Stop Animation
@@ -95,10 +111,10 @@ function getUIElement() {
         document.getElementById("bgFile").value = "";
         canvas.style.backgroundImage = '';
 
-        // 4. Re-enable controls if they were disabled
+        // Re-enable controls if they were disabled
         if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
 
-        // 5. CRITICAL: Redraw using 'currentWord' so it doesn't revert to HALE
+        // Redraw using 'currentWord'
         drawWord(gl, currentWord);
         render();
     };
