@@ -7,6 +7,7 @@ var vPosition, vColor;
 var modelViewMatrixLoc, projectionMatrixLoc;
 var modelViewMatrix;
 var indexCount = 0;
+var currentWord = "HALE"; // Default starting word
 
 var startBtn, stopBtn, resetBtn, mvDiagonalBtn;
 var backgroundFile;
@@ -49,6 +50,14 @@ function getUIElement(){
     resetBtn = document.getElementById("reset-btn");
     mvDiagonalBtn = document.getElementById("mvDiagonal-btn");
     backgroundFile = document.getElementById("bgFile")
+
+    // Extrusion Slider Event Listener
+    document.getElementById("extrusionSlider").oninput = function() {
+        // Re-draw the geometry using the saved currentWord
+        // drawWord checks the slider value internally via getControls()
+        drawWord(gl, currentWord); 
+        render();
+    };
 
     // Start or continue the animation
     startBtn.onclick = function(){
@@ -128,6 +137,9 @@ function generateLogo() {
         alert("Please enter a 3-4 letter word (A-Z).");
         return;
     }
+
+    currentWord = word; 
+
     // Draw the word input by user
     drawWord(gl, word);
     render();
