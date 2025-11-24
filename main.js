@@ -7,7 +7,7 @@ var vPosition, vColor;
 var modelViewMatrixLoc, projectionMatrixLoc;
 var modelViewMatrix;
 var indexCount = 0;
-var currentWord = "HALE"; // Default starting word
+var currentWord = "XYZ"; // Default starting word
 
 var startBtn, stopBtn, resetBtn, mvDiagonalBtn;
 var backgroundFile;
@@ -38,7 +38,7 @@ window.onload = function init() {
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 
-    drawWord(gl, "HALE"); // By default word shown
+    drawWord(gl, currentWord); // By default word shown
     getUIElement();
     render();
 };
@@ -210,241 +210,228 @@ function drawWord(gl, word) {
     const indices = [];
     const colors = [];
 
-    // Use extrusion depth from controls if available. Map slider (0.1-2.0) to depth scale.
+    // Control Retrievals
     var depthScale = 0.5;
     if (typeof getControls === 'function') {
         const c = getControls();
         if (c && c.extrusionDepth) depthScale = c.extrusionDepth;
     }
-    const depth = 30 * depthScale;      // Extrusion depth
-    const thick = 20;      // Stroke width
-    const height = 150;    // Letter height
-    const baseY = 0;
-    // Use logo color from controls if available
+    const depth = 30 * depthScale; 
+    const thick = 20; 
+    const height = 150; 
+
     var colorRGB = [0.6, 0.2, 1.0];
     if (typeof getControls === 'function') {
         const c = getControls();
         if (c && c.logoColor) colorRGB = c.logoColor;
     }
-    const color = [colorRGB[0], colorRGB[1], colorRGB[2], 1.0]; // Base color (RGBA)
+    const color = [colorRGB[0], colorRGB[1], colorRGB[2], 1.0];
 
-    // Add box (core primitive) - Creates a 3D rectangular prism
-    function addBox(positions, indices, colors, x, y, z, w, h, d, color) {
+    // The Standard Box
+    function addBox(x, y, z, w, h, d) {
+        let p1 = [x, y];
+        let p2 = [x + w, y];
+        let p3 = [x + w, y + h];
+        let p4 = [x, y + h];
+        addPrism(p1, p2, p3, p4, z, d);
+    }
+
+    // The Prism 
+    function addPrism(p1, p2, p3, p4, z, d) {
         const baseIndex = positions.length / 3;
-        const verts = [
-            [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z],
-            [x, y, z + d], [x + w, y, z + d], [x + w, y + h, z + d], [x, y + h, z + d],
-        ];
-        verts.forEach(v => positions.push(...v));
+        
+        // Front Face (z)
+        positions.push(p1[0], p1[1], z);
+        positions.push(p2[0], p2[1], z);
+        positions.push(p3[0], p3[1], z);
+        positions.push(p4[0], p4[1], z);
+        
+        // Back Face (z + d)
+        positions.push(p1[0], p1[1], z + d);
+        positions.push(p2[0], p2[1], z + d);
+        positions.push(p3[0], p3[1], z + d);
+        positions.push(p4[0], p4[1], z + d);
+
         for (var i = 0; i < 8; i++) colors.push(...color);
+
         const faceIndices = [
-            0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7,
-            3, 2, 6, 3, 6, 7, 0, 1, 5, 0, 5, 4,
-            0, 3, 7, 0, 7, 4, 1, 2, 6, 1, 6, 5
+            0,1,2, 0,2,3,       // Front
+            4,6,5, 4,7,6,       // Back
+            0,4,5, 0,5,1,       // Bottom
+            1,5,6, 1,6,2,       // Right
+            2,6,7, 2,7,3,       // Top
+            3,7,4, 3,4,0        // Left
         ];
         faceIndices.forEach(i => indices.push(baseIndex + i));
     }
 
-    // Creates rotated 3D boxes for slanted letter parts
-    function addRotatedBox(positions, indices, colors, x, y, z, length, thick, depth, color, angleDeg) {
-        const baseIndex = positions.length / 3;
-        const angle = angleDeg * Math.PI / 180.0;
-        const cosA = Math.cos(angle);
-        const sinA = Math.sin(angle);
+    // The Arc (For Curves)
+    function addArc(cx, cy, rOuter, rInner, startDeg, endDeg, z, d) {
+        let steps = Math.ceil(Math.abs(endDeg - startDeg) / 10); 
+        if(steps < 2) steps = 2;
 
-        // Center of the rectangle
-        const cx = x + length / 2;
-        const cy = y + thick / 2;
+        let startRad = startDeg * Math.PI / 180;
+        let endRad = endDeg * Math.PI / 180;
+        let stepSize = (endRad - startRad) / steps;
 
-        // Define 2D corner points before rotation (relative to center)
-        const corners = [
-            [-length / 2, -thick / 2],
-            [ length / 2, -thick / 2],
-            [ length / 2,  thick / 2],
-            [-length / 2,  thick / 2]
-        ];
+        for (let i = 0; i < steps; i++) {
+            let a1 = startRad + i * stepSize;
+            let a2 = startRad + (i + 1) * stepSize;
 
-        // Rotate each corner
-        const rotated = corners.map(([dx, dy]) => [
-            cx + dx * cosA - dy * sinA,
-            cy + dx * sinA + dy * cosA
-        ]);
+            let p1 = [cx + Math.cos(a1) * rInner, cy + Math.sin(a1) * rInner]; 
+            let p2 = [cx + Math.cos(a1) * rOuter, cy + Math.sin(a1) * rOuter]; 
+            let p3 = [cx + Math.cos(a2) * rOuter, cy + Math.sin(a2) * rOuter]; 
+            let p4 = [cx + Math.cos(a2) * rInner, cy + Math.sin(a2) * rInner]; 
 
-        // Create front (z) and back (z + depth) faces
-        const verts = [
-            [rotated[0][0], rotated[0][1], z],
-            [rotated[1][0], rotated[1][1], z],
-            [rotated[2][0], rotated[2][1], z],
-            [rotated[3][0], rotated[3][1], z],
-            [rotated[0][0], rotated[0][1], z + depth],
-            [rotated[1][0], rotated[1][1], z + depth],
-            [rotated[2][0], rotated[2][1], z + depth],
-            [rotated[3][0], rotated[3][1], z + depth],
-        ];
-
-        verts.forEach(v => positions.push(...v));
-        for (var i = 0; i < 8; i++) colors.push(...color);
-
-        const faceIndices = [
-            0,1,2, 0,2,3,    // front
-            4,5,6, 4,6,7,    // back
-            3,2,6, 3,6,7,    // top
-            0,1,5, 0,5,4,    // bottom
-            0,3,7, 0,7,4,    // left
-            1,2,6, 1,6,5     // right
-        ];
-        faceIndices.forEach(i => indices.push(baseIndex + i));
+            addPrism(p1, p2, p3, p4, z, d);
+        }
     }
 
-    // Define all letters A–Z
-    function addLetter(letter, offsetX) {
+    // Sharp Triangle/Trapezoid
+    function addSharpLimb(xBottom, yBottom, wBottom, xTop, yTop, wTop, z, d) {
+        let p1 = [xBottom, yBottom];
+        let p2 = [xBottom + wBottom, yBottom];
+        let p3 = [xTop + wTop, yTop];
+        let p4 = [xTop, yTop];
+        addPrism(p1, p2, p3, p4, z, d);
+    }
+
+    // 26 Letter Definitions
+    function addLetter(letter, offX) {
         switch (letter) {
         case 'A':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+60, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+20, 60, 0, 40, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+10, 0, 0, 70, thick, depth, color);
+            addSharpLimb(offX, 0, thick+5, offX + 40, height, thick, 0, depth);
+            addSharpLimb(offX + 80, 0, thick+5, offX + 40, height, thick, 0, depth);
+            addBox(offX + 25, 50, 0, 40, 15, depth);
             break;
         case 'B':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 70, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 30, 20, thick, 40, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 100, 20, thick, 40, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 0, 0, 40, 15, depth); 
+            addBox(offX, 70, 0, 40, 15, depth); 
+            addArc(offX + 40, 44, 40.5, 25.5, -90, 90, 0, depth);
+            addBox(offX, 135, 0, 40, 15, depth); 
+            addArc(offX + 35, 112.5, 37.5, 25.5, -90, 90, 0, depth);
             break;
         case 'C':
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, thick, height, depth, color);
+            addArc(offX + 50, 75, 70, 50, 45, 315, 0, depth);
             break;
         case 'D':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 20, 0, thick, 110, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 0, 0, 30, thick, depth);
+            addBox(offX, height-thick, 0, 30, thick, depth);
+            addArc(offX + 30, 75, 75, 55, -90, 90, 0, depth);
             break;
         case 'E':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 65, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 0, 0, 70, thick, depth);
+            addBox(offX, 65, 0, 50, thick, depth);
+            addBox(offX, height-thick, 0, 70, thick, depth);
             break;
         case 'F':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 65, 0, 60, thick, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 65, 0, 50, thick, depth);
+            addBox(offX, height-thick, 0, 70, thick, depth);
             break;
         case 'G':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+40, 60, 0, 40, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 70, 0, thick, 60, depth, color);
+            addArc(offX + 50, 75, 70, 50, 45, 330, 0, depth);
+            addBox(offX + 80, 55, 0, 40, thick, depth);
+            addBox(offX + 100, 55, 0, thick, 20, depth);
+            addBox(offX + 100, 5, 0, thick, 50, depth);
             break;
         case 'H':
-            addBox(positions, indices, colors, offsetX+0, 0, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 0, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+20, 60, 0, 40, thick, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX + 80, 0, 0, thick, height, depth);
+            addBox(offX, 65, 0, 80, thick, depth);
             break;
         case 'I':
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+30, 0, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
+            addBox(offX, 130, 0, 80, thick, depth);
+            addBox(offX, 0, 0, 80, thick, depth);
+            addBox(offX + 30, 0, 0, thick, height, depth);
             break;
         case 'J':
-            addBox(positions, indices, colors, offsetX + 0, -0, 0, 100, thick, depth, color);
-            addBox(positions, indices, colors, offsetX + 40, 10, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX + 0, height, 5, 50, thick, depth, color);
+            addArc(offX + 40, 40, 40, 20, 180, 360, 0, depth);
+            addBox(offX + 60, 40, 0, thick, 110, depth);
+            addBox(offX + 40, 130, 0, 60, thick, depth);
             break;
         case 'K':
-            addBox(positions, indices, colors, offsetX + 0, baseY, 0, thick, height, depth, color);
-            addRotatedBox(positions, indices, colors, offsetX + 0, 20, 0, 90, thick, depth, color, -35);  
-            addRotatedBox(positions, indices, colors, offsetX + 0, 90, 0, 90, thick, depth, color, 35); 
+            addBox(offX, 0, 0, thick, height, depth);
+            addSharpLimb(offX+thick, 75, 10, offX+80, 150, 20, 0, depth);
+            addSharpLimb(offX+20, 75, 10, offX+90, 0, 20, 0, depth);
             break;
         case 'L':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 0, 0, 80, thick, depth);
             break;
         case 'M':
-            addBox(positions, indices, colors, offsetX + 0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX + 100, baseY, 0, thick, height, depth, color);
-            addRotatedBox(positions, indices, colors, offsetX + 40, 0, 0, thick*0.2, 90, depth, color, -25);
-            addRotatedBox(positions, indices, colors, offsetX + 75, 0, 0, thick, 90, depth, color, 25);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX + 100, 0, 0, thick, height, depth);
+            addSharpLimb(offX+thick, height, 15, offX+60, 40, 10, 0, depth);
+            addSharpLimb(offX+100, height, 15, offX+60, 40, 10, 0, depth);
             break;
         case 'N':
-            addBox(positions, indices, colors, offsetX + 0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX + 80, baseY, 0, thick, height, depth, color);
-            addRotatedBox(positions, indices, colors, offsetX + 40, 0, 0, thick, 150, depth, color, -35);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX + 80, 0, 0, thick, height, depth);
+            addSharpLimb(offX, height, 20, offX+80, 0, 20, 0, depth);
             break;
         case 'O':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, 90, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 90, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+90, 0, 0, thick, height, depth, color);
+            addArc(offX + 50, 75, 70, 50, 0, 360, 0, depth);
             break;
         case 'P':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 60, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 0, 0, thick, 70, depth, color);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 65, 0, 35, 15, depth);
+            addBox(offX, 130, 0, 35, 20, depth);
+            addArc(offX + 35, 107.5, 42.5, 24.5, -90, 90, 0, depth);
             break;
         case 'Q':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, 100, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+80, 0, 0, thick, height, depth, color);
-            addRotatedBox(positions, indices, colors, offsetX + 65, 100, 0, thick*0.4, 80, depth, color, -40);
+            addArc(offX + 50, 75, 70, 50, 0, 360, 0, depth);
+            addSharpLimb(offX+60, 40, 20, offX+100, 0, 20, 0, depth);
             break;
         case 'R':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 60, 0, 60, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 0, 0, thick, 70, depth, color);
-            addRotatedBox(positions, indices, colors, offsetX + 0, 100, 0, 100, thick, depth, color, 35);
+            addBox(offX, 0, 0, thick, height, depth);
+            addBox(offX, 65, 0, 35, 15, depth); 
+            addBox(offX, 135, 0, 35, 15, depth); 
+            addArc(offX + 35, 107.5, 42.5, 26.5, -90, 90, 0, depth);
+            addSharpLimb(offX + 15, 75, 15, offX + 90, 0, 20, 0, depth);
             break;
         case 'S':
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 60, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 0, 0, thick, 70, depth, color);
-            addBox(positions, indices, colors, offsetX+60, 60, 0, thick, 70, depth, color);
+            addArc(offX + 45, 110, 45, 25, 30, 300, 0, depth);
+            addArc(offX + 45, 45, 45, 25, 210, 480, 0, depth);
             break;
         case 'T':
-            addBox(positions, indices, colors, offsetX+0, 0, 0, 100, thick, depth, color);
-            addBox(positions, indices, colors, offsetX+30, baseY, 0, thick, height, depth, color);
+            addBox(offX, 130, 0, 100, thick, depth);
+            addBox(offX + 40, 0, 0, thick, height, depth);
             break;
         case 'U':
-            addBox(positions, indices, colors, offsetX+0, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+60, baseY, 0, thick, height, depth, color);
-            addBox(positions, indices, colors, offsetX+0, 130, 0, 80, thick, depth, color);
+            addBox(offX, 40, 0, thick, 110, depth);
+            addBox(offX + 70, 40, 0, thick, 110, depth);
+            addArc(offX + 45, 40, 45, 25, 180, 360, 0, depth);
             break;
         case 'V':
-            addRotatedBox(positions, indices, colors, offsetX + 10, baseY, 0, thick, 140, depth, color, -20);
-            addRotatedBox(positions, indices, colors, offsetX + 60, baseY, 0, thick, 150, depth, color, 20);
+            addSharpLimb(offX + 45, 0, 10, offX, height, 20, 0, depth);
+            addSharpLimb(offX + 45, 0, 10, offX + 90, height, 20, 0, depth);
             break;
         case 'W':
-            addRotatedBox(positions, indices, colors, offsetX - 10, baseY, 0, thick, 140, depth, color, -15);  
-            addRotatedBox(positions, indices, colors, offsetX + 30, baseY, 0, thick*0.6, 140, depth, color, 15);  
-            addRotatedBox(positions, indices, colors, offsetX + 70, baseY, 0, thick*0.6, 140, depth, color, -15);
-            addRotatedBox(positions, indices, colors, offsetX + 100, baseY, 0, thick, 130, depth, color, 15); 
+            addSharpLimb(offX, height, 20, offX + 25, 0, 15, 0, depth);
+            addSharpLimb(offX + 50, height, 15, offX + 25, 0, 15, 0, depth);
+            addSharpLimb(offX + 50, height, 15, offX + 75, 0, 15, 0, depth);
+            addSharpLimb(offX + 100, height, 20, offX + 75, 0, 15, 0, depth);
             break;
         case 'X':
-            addRotatedBox(positions, indices, colors, offsetX + 30, baseY, 0, thick, 150, depth, color, 40);  
-            addRotatedBox(positions, indices, colors, offsetX + 40, baseY, 0, thick, 150, depth, color, -40); 
+            addSharpLimb(offX, 0, 20, offX + 80, height, 20, 0, depth);
+            addSharpLimb(offX + 80, 0, 20, offX, height, 20, 0, depth);
             break;
         case 'Y':
-            addRotatedBox(positions, indices, colors, offsetX + 0, 0, 0, thick, 80, depth, color, -45); 
-            addRotatedBox(positions, indices, colors, offsetX + 60, 0, 0, thick, 80, depth, color, 45); 
-            addBox(positions, indices, colors, offsetX + 30, 50, 0, thick, 100, depth, color);
+            addSharpLimb(offX + 40, 70, 10, offX, height, 20, 0, depth);
+            addSharpLimb(offX + 40, 70, 10, offX + 80, height, 20, 0, depth);
+            addBox(offX + 35, 0, 0, 20, 80, depth);
             break;
         case 'Z':
-            addBox(positions, indices, colors, offsetX + 20, 0, 0, 80, thick, depth, color);
-            addBox(positions, indices, colors, offsetX + 0, 130, 0, 80, thick, depth, color);
-            addRotatedBox(positions, indices, colors, offsetX + 40, 0, 0, thick, 150, depth, color, 35);
+            addBox(offX, 130, 0, 90, thick, depth);           // Top bar
+            addBox(offX, 0, 0, 120, thick, depth);            // Bottom bar 
+            addSharpLimb(offX, 0, 30, offX + 90, 150, 30, 0, depth);
             break;
         default:
-            addBox(positions, indices, colors, offsetX, 0, 0, 80, 150, depth, color);
+            addBox(offX, 0, 0, 80, 150, depth);
             break;
     }
   }
@@ -453,23 +440,29 @@ function drawWord(gl, word) {
     let offsetX = 0;
     for (let i = 0; i < word.length; i++) {
         addLetter(word[i], offsetX);
-        offsetX += 160; // spacing between letters
+        offsetX += 160; 
     }
 
-    // Adjust the default pivot point of the word
+    // Centering Logic
     let minX = Infinity, maxX = -Infinity;
-    // Get the leftmost and rightmost points
+    let minY = Infinity, maxY = -Infinity;
+    
+    // Scan all vertices to find bounds
     for (let i = 0; i < positions.length; i += 3) {
         minX = Math.min(minX, positions[i]);
         maxX = Math.max(maxX, positions[i]);
+        minY = Math.min(minY, positions[i+1]);
+        maxY = Math.max(maxY, positions[i+1]);
     }
 
-    // Find the horizontal center
     let centerX = (minX + maxX) / 2;
+    let centerY = (minY + maxY) / 2;
 
-    // Shift all vertices so that the middle is at x = 0
+    // Shift vertices to center
     for (let i = 0; i < positions.length; i += 3) {
         positions[i] -= centerX;
+        // The negative sign here fixes the inversion issue
+        positions[i+1] = -(positions[i+1] - centerY); 
     }
 
     // Upload buffers
