@@ -38,7 +38,7 @@ window.onload = function init() {
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 
-    drawWord(gl, "HALE"); // By default word shown
+    drawWord(gl, currentWord); // By default word shown
     getUIElement();
     render();
 };
