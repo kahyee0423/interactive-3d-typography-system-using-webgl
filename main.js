@@ -8,9 +8,11 @@ var modelViewMatrixLoc, projectionMatrixLoc;
 var modelViewMatrix;
 var indexCount = 0;
 
-var startBtn, stopBtn, resetBtn;
-var theta = [0,0,0];
+var startBtn, stopBtn, resetBtn, mvDiagonalBtn;
+var backgroundFile;
+var theta = [0,0,0], move = [0, 0, 0];
 var animationFlag = false, animationFrame = 0, animationSequence = 0, scaleNum = 1;
+var mvDiagonalFlag = false, pathSeq = 0;
 
 window.onload = function init() {
     canvas = document.getElementById("gl-canvas");
@@ -21,7 +23,7 @@ window.onload = function init() {
     }
 
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.9, 0.9, 0.9, 1.0);
+    gl.clearColor(0.0, 0.0, 0.0, 0.0);
     gl.enable(gl.DEPTH_TEST);
 
     program = initShaders(gl, "vertex-shader", "fragment-shader");
@@ -33,7 +35,7 @@ window.onload = function init() {
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 
-    drawWord(gl, "RGBA"); // By default word shown
+    drawWord(gl, "HALE"); // By default word shown
     getUIElement();
     render();
 };
@@ -43,6 +45,8 @@ function getUIElement(){
     startBtn = document.getElementById("start-btn");
     stopBtn = document.getElementById("stop-btn");
     resetBtn = document.getElementById("reset-btn");
+    mvDiagonalBtn = document.getElementById("mvDiagonal-btn");
+    backgroundFile = document.getElementById("bgFile")
 
     // Start or continue the animation
     startBtn.onclick = function(){
@@ -51,6 +55,7 @@ function getUIElement(){
         resetBtn.disabled = true;
         // disable sliders/controls while animating
         if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
+        mvDiagonalBtn.disabled = true;
         updateAnimationFrame();
     };
 
@@ -59,6 +64,7 @@ function getUIElement(){
         animationFlag = false;
         startBtn.disabled = false;
         resetBtn.disabled = false;
+        mvDiagonalBtn.disabled = false;
         window.cancelAnimationFrame(animationFrame);
         // re-enable sliders/controls
         if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
@@ -67,10 +73,43 @@ function getUIElement(){
     // Reset variables default values
     resetBtn.onclick = function(){
         theta = [0, 0, 0];
+        move = [0, 0, 0];
         scaleNum = 1;
         animationSequence = 0;
+        pathSeq = 0;
         render();
         if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
+        canvas.style.backgroundImage = '';
+    }
+
+    //
+    mvDiagonalBtn.onclick = function(){
+        animationFlag = false;
+        window.cancelAnimationFrame(animationFrame);
+
+        startBtn.disabled = true;
+        resetBtn.disabled = true;
+        if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
+        mvDiagonalFlag = true;
+        updatemvDiagonalAnimation();
+    }
+
+    backgroundFile.onchange = function(event){
+        const file = event.target.files[0];
+        if(file.type != 'image/png') {
+            alert('Please select a PNG file');
+            event.target.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const canvas = document.getElementById("gl-canvas");
+            canvas.style.backgroundImage = `url('${e.target.result}')`;
+        };
+
+        reader.readAsDataURL(file);
     }
 }
 
@@ -551,3 +590,100 @@ function updateAnimationFrame(){
     // Schedule next frame
     animationFrame = window.requestAnimationFrame(updateAnimationFrame);
 }
+
+function updatemvDiagonalAnimation() {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    var speed = 1.0;
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.animationSpeed) speed = c.animationSpeed;
+    }
+
+    var zoom = 1.0;
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.cameraZoom) zoom = c.cameraZoom;
+    }
+
+    switch(pathSeq){
+    case 0:
+        move[0] += 4 * speed;
+        move[1] -= 4 * speed;
+
+        if(move[0] >= (512/zoom) && move[1] <= (-512/zoom))
+        {
+            pathSeq++;
+        }
+        break;
+    case 1: // return to center
+        move[0] -= 4 * speed;
+        move[1] += 4 * speed;
+
+        if(move[0] <= (-450/zoom) && move[1] >= (450/zoom))
+        {
+            pathSeq++;
+        }
+        break;
+    case 2: // return to center
+        move[0] += 4 * speed;
+        move[1] -= 4 * speed;
+
+        if(move[0] >= 0 && move[1] <= 0)
+        {
+            pathSeq++;
+        }
+        break; 
+    case 3:
+        move[0] += 4 * speed;
+        move[1] += 4 * speed;
+
+        if(move[0] >= (450/zoom) && move[1] >= (450/zoom))
+        {
+            pathSeq++;
+        }
+        break;
+    case 4: // return to center
+        move[0] -= 4 * speed;
+        move[1] -= 4 * speed;
+
+        if(move[0] <= (-450/zoom) && move[1] <= (-450/zoom))
+        {
+            pathSeq++;
+        }
+        break;
+    case 5: // return to center
+        move[0] += 4 * speed;
+        move[1] += 4 * speed;
+
+        if(move[0] >= 0 && move[1] >= 0)
+        {
+            pathSeq++;
+        }
+        break;
+    default:
+        pathSeq = 0;
+        break;
+    }
+
+    // Update projection as well in case camera zoom changed
+    const left = -600 / zoom;
+    const right = 800 / zoom;
+    const top = 600 / zoom;
+    const bottom = -500 / zoom;
+    const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+
+    // Apply translation for pathSeq movement
+    modelViewMatrix = mat4();
+    modelViewMatrix = mult(modelViewMatrix, rotateY(25));
+    modelViewMatrix = mult(modelViewMatrix, rotateX(20));
+    modelViewMatrix = mult(modelViewMatrix, translate(move[0], move[1], move[2]));
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
+
+    // Draw the primitive
+    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+
+    // Next frame
+    animationFrame = window.requestAnimationFrame(updatemvDiagonalAnimation);
+};

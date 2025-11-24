@@ -304,6 +304,15 @@ button:disabled {
     background: linear-gradient(135deg, #d68910, #ba4a00);
 }
 
+.btn-mvDiagonal {
+    background: linear-gradient(135deg, #272eae, #151ebe);
+    color: white;
+}
+
+.btn-mvDiagonal:hover:not(:disabled) {
+    background: linear-gradient(135deg, #151ebe, #0b13b0);
+}
+
 .btn-reset-all {
     background: linear-gradient(135deg, #9b59b6, #8e44ad);
     color: white;
@@ -391,6 +400,12 @@ canvas {
 
 canvas:hover {
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+#gl-canvas {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 /* ============================================

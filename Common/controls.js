@@ -127,7 +127,8 @@ function setControlsDisabled(disabled) {
         "cameraZoomSlider",
         "logoColorPicker",
         "bgColorPicker",
-        "resetControlsBtn"
+        "resetControlsBtn",
+        "bgFile"
     ];
     ids.forEach(id => {
         const el = document.getElementById(id);
@@ -231,6 +232,7 @@ function resetAllControls() {
     controls.animationSpeed = 1.0;
     controls.logoColor = [1.0, 0.0, 0.0];
     controls.cameraZoom = 1.0;
+    gl.clearColor(0.0, 0.0, 0.0, 0.0);
 
     // Update UI elements
     const extrusionSlider = document.getElementById("extrusionSlider");
@@ -255,6 +257,9 @@ function resetAllControls() {
     if (colorPicker) {
         colorPicker.value = rgbToHex(controls.logoColor);
     }
+
+    const canvas = document.getElementById("gl-canvas");
+    canvas.style.backgroundImage = ""; 
 
     // Redraw with reset values
     try {
