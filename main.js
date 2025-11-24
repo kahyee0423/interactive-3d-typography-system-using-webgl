@@ -14,6 +14,7 @@ var theta = [0,0,0], move = [0, 0, 0];
 var animationFlag = false, animationFrame = 0, animationSequence = 0, scaleNum = 1;
 var mvDiagonalFlag = false, pathSeq = 0;
 
+// Initialize WebGL when the window finishes loading
 window.onload = function init() {
     canvas = document.getElementById("gl-canvas");
     gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
@@ -22,10 +23,11 @@ window.onload = function init() {
         return;
     }
 
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.viewport(0, 0, canvas.width, canvas.height); // Set drawing area
     gl.clearColor(0.0, 0.0, 0.0, 0.0);
     gl.enable(gl.DEPTH_TEST);
 
+    // Load and activate shaders
     program = initShaders(gl, "vertex-shader", "fragment-shader");
     gl.useProgram(program);
     
@@ -53,9 +55,9 @@ function getUIElement(){
         animationFlag = true;
         startBtn.disabled = true;
         resetBtn.disabled = true;
+        mvDiagonalBtn.disabled = true;
         // disable sliders/controls while animating
         if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
-        mvDiagonalBtn.disabled = true;
         updateAnimationFrame();
     };
 
@@ -82,11 +84,10 @@ function getUIElement(){
         canvas.style.backgroundImage = '';
     }
 
-    //
+    // Start the diagonal animation
     mvDiagonalBtn.onclick = function(){
         animationFlag = false;
         window.cancelAnimationFrame(animationFrame);
-
         startBtn.disabled = true;
         resetBtn.disabled = true;
         if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
@@ -94,8 +95,12 @@ function getUIElement(){
         updatemvDiagonalAnimation();
     }
 
+    // Handle background image file selection
     backgroundFile.onchange = function(event){
+        // Get the selected file from the file input
         const file = event.target.files[0];
+
+        // Validate that the selected file is a PNG image
         if(file.type != 'image/png') {
             alert('Please select a PNG file');
             event.target.value = '';
@@ -106,6 +111,8 @@ function getUIElement(){
 
         reader.onload = function(e) {
             const canvas = document.getElementById("gl-canvas");
+
+            // Set the loaded image as canvas background
             canvas.style.backgroundImage = `url('${e.target.result}')`;
         };
 
@@ -454,15 +461,16 @@ function updateAnimationFrame(){
     // Clear color and depth buffer before render new frame
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+    // Speed multiplier from controls
+    var speed = 1.0;
+    if (typeof getControls === 'function') {
+        const c = getControls();
+        if (c && c.animationSpeed) speed = c.animationSpeed;
+    }
+
     // Animation sequence
     switch (animationSequence) {
         case 0: // Rotate to the right by 180 degrees (by z axis)
-            // Speed multiplier from controls
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[2] += 1 * speed;
             if(theta[2] >= 180){
                 theta[2] = 180;
@@ -470,11 +478,6 @@ function updateAnimationFrame(){
             }
             break;
         case 1: // Rotate to the back to 0 degrees (by z axis)
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[2] -= 1 * speed;
             if(theta[2] <= 0){
                 theta[2] = 0;
@@ -482,11 +485,6 @@ function updateAnimationFrame(){
             }
             break;
         case 2: // Rotate to the left by 180 degrees (by z axis)
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[2] -= 1 * speed;
             if(theta[2] <= -180){
                 theta[2] = -180;
@@ -494,11 +492,6 @@ function updateAnimationFrame(){
             }
             break;
         case 3: // Rotate to the back to 0 degrees (by z axis)
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[2] += 1 * speed;
             if(theta[2] >= 0){
                 theta[2] = 0;
@@ -506,11 +499,6 @@ function updateAnimationFrame(){
             }
             break;
         case 4: // Enlargement: Scale up the word by 2.5
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             scaleNum += 0.02 * speed;
             if(scaleNum >=2.5){
                 scaleNum = 2.5;
@@ -519,11 +507,6 @@ function updateAnimationFrame(){
             break; 
         // "Move about loop start": 
         case 5: // Rotate to the left by 360 degrees (by y axis)
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[1] -= 1 * speed;
             if(theta[1] <= -360){
                 theta[1] = -360;
@@ -532,11 +515,6 @@ function updateAnimationFrame(){
             break;
         
         case 6: // Rotate to the right by 360 degrees (by y axis)
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[1] += 1 * speed;
             if(theta[1] >= 0){
                 theta[1] = 0;
@@ -544,11 +522,6 @@ function updateAnimationFrame(){
             }
             break;
         case 7: // Rotate to the left by 360 degrees (by z axis)
-            var speed = 1.0;
-            if (typeof getControls === 'function') {
-                const c = getControls();
-                if (c && c.animationSpeed) speed = c.animationSpeed;
-            }
             theta[2] -= 1 * speed;
             if(theta[2] <= -360){
                 theta[2] = 0;
@@ -591,23 +564,27 @@ function updateAnimationFrame(){
     animationFrame = window.requestAnimationFrame(updateAnimationFrame);
 }
 
+// Handle diagonal animation sequences
 function updatemvDiagonalAnimation() {
+    // Clear the color and depth buffer for the new frame
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     var speed = 1.0;
+    // Get animation speed from controls if any
     if (typeof getControls === 'function') {
         const c = getControls();
         if (c && c.animationSpeed) speed = c.animationSpeed;
     }
 
     var zoom = 1.0;
+    // Get camera zoom from controls if any
     if (typeof getControls === 'function') {
         const c = getControls();
         if (c && c.cameraZoom) zoom = c.cameraZoom;
     }
 
     switch(pathSeq){
-    case 0:
+    case 0: // Move to top-right
         move[0] += 4 * speed;
         move[1] -= 4 * speed;
 
@@ -616,7 +593,7 @@ function updatemvDiagonalAnimation() {
             pathSeq++;
         }
         break;
-    case 1: // return to center
+    case 1: // Move to bottom-left
         move[0] -= 4 * speed;
         move[1] += 4 * speed;
 
@@ -625,7 +602,7 @@ function updatemvDiagonalAnimation() {
             pathSeq++;
         }
         break;
-    case 2: // return to center
+    case 2: // Return to center
         move[0] += 4 * speed;
         move[1] -= 4 * speed;
 
@@ -634,7 +611,7 @@ function updatemvDiagonalAnimation() {
             pathSeq++;
         }
         break; 
-    case 3:
+    case 3: //Move to bottom-right
         move[0] += 4 * speed;
         move[1] += 4 * speed;
 
@@ -643,7 +620,7 @@ function updatemvDiagonalAnimation() {
             pathSeq++;
         }
         break;
-    case 4: // return to center
+    case 4: // Move to top-left
         move[0] -= 4 * speed;
         move[1] -= 4 * speed;
 
@@ -652,7 +629,7 @@ function updatemvDiagonalAnimation() {
             pathSeq++;
         }
         break;
-    case 5: // return to center
+    case 5: // Return to center
         move[0] += 4 * speed;
         move[1] += 4 * speed;
 
@@ -662,6 +639,7 @@ function updatemvDiagonalAnimation() {
         }
         break;
     default:
+        // Reset animation sequence
         pathSeq = 0;
         break;
     }
@@ -674,7 +652,7 @@ function updatemvDiagonalAnimation() {
     const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
-    // Apply translation for pathSeq movement
+    // Set model view matrix for vertex transformation
     modelViewMatrix = mat4();
     modelViewMatrix = mult(modelViewMatrix, rotateY(25));
     modelViewMatrix = mult(modelViewMatrix, rotateX(20));
