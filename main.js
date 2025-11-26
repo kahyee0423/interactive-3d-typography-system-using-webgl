@@ -729,6 +729,8 @@ function updatemvDiagonalAnimation() {
         if (c && c.animationSpeed) speed = c.animationSpeed;
     }
 
+    var verticalOffset = 80;
+    var horizontalOffset = 80;
     var zoom = 1.0;
     // Get camera zoom from controls if any
     if (typeof getControls === 'function') {
@@ -736,63 +738,65 @@ function updatemvDiagonalAnimation() {
         if (c && c.cameraZoom) zoom = c.cameraZoom;
     }
 
+    const halfW = (canvas.width / 2) / zoom;
+    const halfH = (canvas.height / 2) / zoom;
+
     switch(pathSeq){
-    case 0: // Move to top-right
+    case 0: // top-right
         move[0] += 4 * speed;
         move[1] -= 4 * speed;
 
-        if(move[0] >= (512/zoom) && move[1] <= (-512/zoom))
-        {
+        if (move[0] >= halfW && move[1] <= -halfH) {
             pathSeq++;
         }
         break;
-    case 1: // Move to bottom-left
+
+    case 1: // bottom-left
         move[0] -= 4 * speed;
         move[1] += 4 * speed;
 
-        if(move[0] <= (-450/zoom) && move[1] >= (450/zoom))
-        {
+        if (move[0] <= -halfW && move[1] >= halfH) {
             pathSeq++;
         }
         break;
-    case 2: // Return to center
+
+    case 2: // return to center
         move[0] += 4 * speed;
         move[1] -= 4 * speed;
 
-        if(move[0] >= 0 && move[1] <= 0)
-        {
-            pathSeq++;
-        }
-        break; 
-    case 3: //Move to bottom-right
-        move[0] += 4 * speed;
-        move[1] += 4 * speed;
-
-        if(move[0] >= (450/zoom) && move[1] >= (450/zoom))
-        {
+        if (move[0] >= 0 && move[1] <= verticalOffset) {
             pathSeq++;
         }
         break;
-    case 4: // Move to top-left
+
+    case 3: // bottom-right
+        move[0] += 4 * speed;
+        move[1] += 4 * speed;
+
+        if (move[0] >= halfW && move[1] >= halfH + verticalOffset) {
+            pathSeq++;
+        }
+        break;
+
+    case 4: // top-left
         move[0] -= 4 * speed;
         move[1] -= 4 * speed;
 
-        if(move[0] <= (-450/zoom) && move[1] <= (-450/zoom))
-        {
+        if (move[0] <= -halfW + horizontalOffset && move[1] <= -halfH + verticalOffset) {
             pathSeq++;
         }
         break;
-    case 5: // Return to center
+
+    case 5: // back to center
         move[0] += 4 * speed;
         move[1] += 4 * speed;
 
-        if(move[0] >= 0 && move[1] >= 0)
-        {
+        if (move[0] >= 0 && move[1] >= verticalOffset) {
             pathSeq++;
         }
         break;
+
     default:
-        // Reset animation sequence
         pathSeq = 0;
         break;
     }
