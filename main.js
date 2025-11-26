@@ -60,13 +60,22 @@ function getUIElement() {
         render();
     };
 
-    // left sidebar: logo color picker (UPDATES WHOLE WORD) ---
+    // left sidebar: logo color picker (updates whole word) 
     document.getElementById("logoColorPicker").oninput = function() {
         var newColor = this.value;
         
         // Update every letter in the array to this new global color
         for(let i = 0; i < letterColors.length; i++) {
             letterColors[i] = newColor;
+        }
+
+        // Update all individual face colors for all letters
+        for(let i = 0; i < currentWord.length; i++) {
+            if (!letterFaceColors[i]) letterFaceColors[i] = {};
+            const faces = ["front", "back", "top", "bottom", "left", "right"];
+            faces.forEach(face => {
+                letterFaceColors[i][face] = newColor;
+            });
         }
 
         // Refresh the Right Sidebar UI so it matches the new global color
@@ -238,6 +247,7 @@ function updateColorPickers() {
     container.innerHTML = "";
 
     const faces = ["front", "back", "top", "bottom", "left", "right"];
+    const leftSidebarColor = document.getElementById("logoColorPicker").value;
 
     for (let i = 0; i < currentWord.length; i++) {
         // Letter block
@@ -268,10 +278,19 @@ function updateColorPickers() {
             input.type = "color";
             input.className = "color-input";
 
-            // Set initial color from letterFaceColors or fallback
-            if (letterFaceColors[i] && letterFaceColors[i][face]) {
+            // Set initial color - prioritize left sidebar global color if it's been set
+            // Otherwise use individual face color or fallback
+            if (leftSidebarColor && leftSidebarColor !== "#FF0000") {
+                // Use the global color from left sidebar for all faces
+                input.value = leftSidebarColor;
+                // Update the letterFaceColors array to match
+                if (!letterFaceColors[i]) letterFaceColors[i] = {};
+                letterFaceColors[i][face] = leftSidebarColor;
+            } else if (letterFaceColors[i] && letterFaceColors[i][face]) {
+                // Use individual face color if available
                 input.value = letterFaceColors[i][face];
             } else {
+                // Fallback to default
                 input.value = "#FF0000";
             }
 
@@ -282,6 +301,13 @@ function updateColorPickers() {
             input.addEventListener("input", function () {
                 if (!letterFaceColors[i]) letterFaceColors[i] = {};
                 letterFaceColors[i][face] = this.value;
+                
+                // Also update the letterColors array for this letter's main color
+                // Use the front face color as the main letter color
+                if (face === "front") {
+                    letterColors[i] = this.value;
+                }
+                
                 drawWord(gl, currentWord);
                 render();
             });
@@ -293,6 +319,13 @@ function updateColorPickers() {
 
         letterBlock.appendChild(gridContainer);
         container.appendChild(letterBlock);
+    }
+
+    // Update letterColors array to match the global color if it's set
+    if (leftSidebarColor && leftSidebarColor !== "#FF0000") {
+        for (let i = 0; i < currentWord.length; i++) {
+            letterColors[i] = leftSidebarColor;
+        }
     }
 }
 
