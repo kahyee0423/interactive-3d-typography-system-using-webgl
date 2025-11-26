@@ -200,6 +200,7 @@ function getUIElement() {
         resetBtn.disabled = true;
         if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
         mvDiagonalFlag = true;
+        updateColorPickers();
         updatemvDiagonalAnimation();
     }
 
@@ -251,7 +252,7 @@ function updateColorPickers() {
         if(!letterColors[i]) letterColors[i] = "#FF0000"; 
         input.value = letterColors[i];
 
-         input.disabled = animationFlag;
+        input.disabled = (animationFlag || mvDiagonalFlag);
 
         // Event: When user picks color, update array and redraw
         input.oninput = function() {
