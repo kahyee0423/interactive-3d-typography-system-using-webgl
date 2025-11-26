@@ -7,8 +7,8 @@ var vPosition, vColor;
 var modelViewMatrixLoc, projectionMatrixLoc;
 var modelViewMatrix;
 var indexCount = 0;
-var currentWord = "XYZ"; // Default starting word
-
+var currentWord = "HALE"; // Default starting word
+var letterColors = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"]; 
 var startBtn, stopBtn, resetBtn, mvDiagonalBtn;
 var backgroundFile;
 var theta = [0,0,0], move = [0, 0, 0];
@@ -37,9 +37,10 @@ window.onload = function init() {
 
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
-
-    drawWord(gl, currentWord); // By default word shown
+    
     getUIElement();
+    updateColorPickers(); 
+    drawWord(gl, currentWord); // By default word shown
     render();
 };
 
@@ -57,17 +58,46 @@ function getUIElement() {
         render();
     };
 
+    // left sidebar: logo color picker (UPDATES WHOLE WORD) ---
     document.getElementById("logoColorPicker").oninput = function() {
-        // When color changes, must regenerate the buffers with the new color and the CURRENT word
+        var newColor = this.value;
+        
+        // Update every letter in the array to this new global color
+        for(let i = 0; i < letterColors.length; i++) {
+            letterColors[i] = newColor;
+        }
+
+        // Refresh the Right Sidebar UI so it matches the new global color
+        updateColorPickers();
+
+        // Redraw
         drawWord(gl, currentWord);
         render();
     };
 
-    // Preset Color Buttons Listeners
-    // Get all buttons with the class 'preset-color-btn'
+    // left sidebar: preset color (whole word)
     var presetBtns = document.getElementsByClassName("preset-color-btn");
     for (var i = 0; i < presetBtns.length; i++) {
         presetBtns[i].onclick = function() {
+            // Get the color from the button style
+            var bg = this.style.backgroundColor; 
+            
+            // Helper to convert named colors/rgb to hex for the input fields
+            var ctx = document.createElement("canvas").getContext("2d");
+            ctx.fillStyle = bg;
+            var hexColor = ctx.fillStyle; 
+
+            // Update main Left picker visual
+            document.getElementById("logoColorPicker").value = hexColor;
+
+            // Update EVERY letter in the array
+            for(let j = 0; j < letterColors.length; j++) {
+                letterColors[j] = hexColor;
+            }
+
+            // Refresh Right Sidebar UI
+            updateColorPickers();
+
             drawWord(gl, currentWord);
             render();
         };
@@ -90,34 +120,41 @@ function getUIElement() {
         animationSequence = 0;
         pathSeq = 0;
 
-        // Reset HTML Sliders & Colors to defaults
-        // Extrusion
+        // Reset Sliders & Colors to defaults
         document.getElementById("extrusionSlider").value = 0.5;
         document.getElementById("extrusionValue").innerText = "0.5";
-        
-        // Speed
-        document.getElementById("animationSpeedSlider").value = 1.0;
-        document.getElementById("speedValue").innerText = "1.0";
-        
-        // Zoom
-        document.getElementById("cameraZoomSlider").value = 1.0;
-        document.getElementById("zoomValue").innerText = "1.0";
-        
-        // Colors
+
+        document.getElementById("animationSpeedSlider").value = 1;
+        document.getElementById("speedValue").innerText = "1";
+
+        document.getElementById("cameraZoomSlider").value = 1;
+        document.getElementById("zoomValue").innerText = "1";
+
         document.getElementById("logoColorPicker").value = "#FF0000"; // Red
         document.getElementById("bgColorPicker").value = "#E6E6E6";   // Grey
 
-        // Background Image
-        document.getElementById("bgFile").value = "";
-        canvas.style.backgroundImage = '';
+        // Reset per-letter colors array to default
+        letterColors = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+        
+        // Ensure array matches word length (if word changed)
+        while (letterColors.length < currentWord.length) {
+            letterColors.push("#FF0000");
+        }
 
-        // Re-enable controls if they were disabled
-        if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
+        // Update the Sidebar UI to match the reset colors
+        updateColorPickers();
 
-        // Redraw using 'currentWord'
-        drawWord(gl, currentWord);
-        render();
-    };
+    // Background Image
+    document.getElementById("bgFile").value = "";
+    canvas.style.backgroundImage = '';
+
+    // Re-enable controls if they were disabled
+    if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
+
+    // Redraw using 'currentWord' and updated letterColors
+    drawWord(gl, currentWord);
+    render();
+};
 
     // Start or continue the animation
     startBtn.onclick = function() {
@@ -127,6 +164,7 @@ function getUIElement() {
         mvDiagonalBtn.disabled = true;
         // disable sliders/controls while animating
         if (typeof setControlsDisabled === 'function') setControlsDisabled(true);
+        updateColorPickers();
         updateAnimationFrame();
     };
 
@@ -139,6 +177,7 @@ function getUIElement() {
         window.cancelAnimationFrame(animationFrame);
         // re-enable sliders/controls
         if (typeof setControlsDisabled === 'function') setControlsDisabled(false);
+        updateColorPickers();
     };
 
     // Reset variables default values (Animation Reset only)
@@ -188,18 +227,63 @@ function getUIElement() {
     }
 }
 
+// Dynamically create color pickers in the Right Sidebar
+function updateColorPickers() {
+    var container = document.getElementById("letterColorsContainer");
+    container.innerHTML = ""; // Clear existing
+
+    // Loop through current word length
+    for(let i = 0; i < currentWord.length; i++) {
+        // Create wrapper div
+        let div = document.createElement("div");
+        div.style.marginBottom = "10px";
+        
+        // Create Label
+        let label = document.createElement("label");
+        label.innerText = "Letter " + currentWord[i] + ": ";
+        label.style.marginRight = "10px";
+        label.style.color = "black"; // Assuming dark theme based on context
+
+        // Create Input
+        let input = document.createElement("input");
+        input.type = "color";
+        // Use existing color if available, else random or red
+        if(!letterColors[i]) letterColors[i] = "#FF0000"; 
+        input.value = letterColors[i];
+
+         input.disabled = animationFlag;
+
+        // Event: When user picks color, update array and redraw
+        input.oninput = function() {
+            letterColors[i] = this.value;
+            drawWord(gl, currentWord);
+            render();
+        };
+
+        div.appendChild(label);
+        div.appendChild(input);
+        container.appendChild(div);
+    }
+}
+
 // Function called in html when click 'generateLogo' button from web
 function generateLogo() {
-    // Get word input by user
     const word = document.getElementById("wordInput").value.toUpperCase().trim();
     if (word.length < 3 || word.length > 4) {
         alert("Please enter a 3-4 letter word (A-Z).");
         return;
     }
+    currentWord = word;
+    
+    // Adjust colors array length for new word length
+    while (letterColors.length < currentWord.length) {
+        letterColors.push("#FF0000");
+    }
+    if (letterColors.length > currentWord.length) {
+        letterColors = letterColors.slice(0, currentWord.length);
+    }
 
-    currentWord = word; 
-
-    // Draw the word input by user
+    updateColorPickers(); // Rebuild sidebar inputs
     drawWord(gl, word);
     render();
 }
@@ -227,17 +311,15 @@ function drawWord(gl, word) {
     }
     const color = [colorRGB[0], colorRGB[1], colorRGB[2], 1.0];
 
-    // The Standard Box
-    function addBox(x, y, z, w, h, d) {
-        let p1 = [x, y];
-        let p2 = [x + w, y];
-        let p3 = [x + w, y + h];
-        let p4 = [x, y + h];
-        addPrism(p1, p2, p3, p4, z, d);
+    function hexToRgbNorm(hex) {
+        let r = parseInt(hex.slice(1,3),16) / 255;
+        let g = parseInt(hex.slice(3,5),16) / 255;
+        let b = parseInt(hex.slice(5,7),16) / 255;
+        return [r,g,b];
     }
 
-    // The Prism 
-    function addPrism(p1, p2, p3, p4, z, d) {
+    // The Standard Box
+    function addPrism(p1, p2, p3, p4, z, d, color) {
         const baseIndex = positions.length / 3;
         
         // Front Face (z)
@@ -252,7 +334,8 @@ function drawWord(gl, word) {
         positions.push(p3[0], p3[1], z + d);
         positions.push(p4[0], p4[1], z + d);
 
-        for (var i = 0; i < 8; i++) colors.push(...color);
+        // Apply letter color to 8 vertices
+        for (var i = 0; i < 8; i++) colors.push(...color, 1.0);
 
         const faceIndices = [
             0,1,2, 0,2,3,       // Front
@@ -265,14 +348,23 @@ function drawWord(gl, word) {
         faceIndices.forEach(i => indices.push(baseIndex + i));
     }
 
+    // Similarly modify addBox to pass color
+    function addBox(x, y, z, w, h, d, color) {
+        let p1 = [x, y];
+        let p2 = [x + w, y];
+        let p3 = [x + w, y + h];
+        let p4 = [x, y + h];
+        addPrism(p1, p2, p3, p4, z, d, color);
+    }
+
     // The Arc (For Curves)
-    function addArc(cx, cy, rOuter, rInner, startDeg, endDeg, z, d) {
-        let steps = Math.ceil(Math.abs(endDeg - startDeg) / 10); 
+    function addArc(cx, cy, rOuter, rInner, startDeg, endDeg, z, d, color) {
+        var steps = Math.ceil(Math.abs(endDeg - startDeg) / 10); 
         if(steps < 2) steps = 2;
 
-        let startRad = startDeg * Math.PI / 180;
-        let endRad = endDeg * Math.PI / 180;
-        let stepSize = (endRad - startRad) / steps;
+        var startRad = startDeg * Math.PI / 180;
+        var endRad = endDeg * Math.PI / 180;
+        var stepSize = (endRad - startRad) / steps;
 
         for (let i = 0; i < steps; i++) {
             let a1 = startRad + i * stepSize;
@@ -283,155 +375,156 @@ function drawWord(gl, word) {
             let p3 = [cx + Math.cos(a2) * rOuter, cy + Math.sin(a2) * rOuter]; 
             let p4 = [cx + Math.cos(a2) * rInner, cy + Math.sin(a2) * rInner]; 
 
-            addPrism(p1, p2, p3, p4, z, d);
+            // Passed 'color' here
+            addPrism(p1, p2, p3, p4, z, d, color);
         }
     }
 
     // Sharp Triangle/Trapezoid
-    function addSharpLimb(xBottom, yBottom, wBottom, xTop, yTop, wTop, z, d) {
+    function addSharpLimb(xBottom, yBottom, wBottom, xTop, yTop, wTop, z, d, color) {
         let p1 = [xBottom, yBottom];
         let p2 = [xBottom + wBottom, yBottom];
         let p3 = [xTop + wTop, yTop];
         let p4 = [xTop, yTop];
-        addPrism(p1, p2, p3, p4, z, d);
+        addPrism(p1, p2, p3, p4, z, d, color);
     }
 
     // 26 Letter Definitions
-    function addLetter(letter, offX) {
+    function addLetter(letter, offX, color) {
         switch (letter) {
         case 'A':
-            addSharpLimb(offX, 0, thick+5, offX + 40, height, thick, 0, depth);
-            addSharpLimb(offX + 80, 0, thick+5, offX + 40, height, thick, 0, depth);
-            addBox(offX + 25, 50, 0, 40, 15, depth);
+            addSharpLimb(offX, 0, thick+5, offX + 40, height, thick, 0, depth, color);
+            addSharpLimb(offX + 80, 0, thick+5, offX + 40, height, thick, 0, depth, color);
+            addBox(offX + 25, 50, 0, 40, 15, depth, color);
             break;
         case 'B':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 0, 0, 40, 15, depth); 
-            addBox(offX, 70, 0, 40, 15, depth); 
-            addArc(offX + 40, 44, 40.5, 25.5, -90, 90, 0, depth);
-            addBox(offX, 135, 0, 40, 15, depth); 
-            addArc(offX + 35, 112.5, 37.5, 25.5, -90, 90, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 0, 0, 40, 15, depth, color); 
+            addBox(offX, 70, 0, 40, 15, depth, color); 
+            addArc(offX + 40, 44, 40.5, 25.5, -90, 90, 0, depth, color);
+            addBox(offX, 135, 0, 40, 15, depth, color); 
+            addArc(offX + 35, 112.5, 37.5, 25.5, -90, 90, 0, depth, color);
             break;
         case 'C':
-            addArc(offX + 50, 75, 70, 50, 45, 315, 0, depth);
+            addArc(offX + 50, 75, 70, 50, 45, 315, 0, depth, color);
             break;
         case 'D':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 0, 0, 30, thick, depth);
-            addBox(offX, height-thick, 0, 30, thick, depth);
-            addArc(offX + 30, 75, 75, 55, -90, 90, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 0, 0, 30, thick, depth, color);
+            addBox(offX, height-thick, 0, 30, thick, depth, color);
+            addArc(offX + 30, 75, 75, 55, -90, 90, 0, depth, color);
             break;
         case 'E':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 0, 0, 70, thick, depth);
-            addBox(offX, 65, 0, 50, thick, depth);
-            addBox(offX, height-thick, 0, 70, thick, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 0, 0, 70, thick, depth, color);
+            addBox(offX, 65, 0, 50, thick, depth, color);
+            addBox(offX, height-thick, 0, 70, thick, depth, color);
             break;
         case 'F':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 65, 0, 50, thick, depth);
-            addBox(offX, height-thick, 0, 70, thick, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 65, 0, 50, thick, depth, color);
+            addBox(offX, height-thick, 0, 70, thick, depth, color);
             break;
         case 'G':
-            addArc(offX + 50, 75, 70, 50, 45, 330, 0, depth);
-            addBox(offX + 80, 55, 0, 40, thick, depth);
-            addBox(offX + 100, 55, 0, thick, 20, depth);
-            addBox(offX + 100, 5, 0, thick, 50, depth);
+            addArc(offX + 50, 75, 70, 50, 45, 330, 0, depth, color);
+            addBox(offX + 80, 55, 0, 40, thick, depth, color);
+            addBox(offX + 100, 55, 0, thick, 20, depth, color);
+            addBox(offX + 100, 5, 0, thick, 50, depth, color);
             break;
         case 'H':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX + 80, 0, 0, thick, height, depth);
-            addBox(offX, 65, 0, 80, thick, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX + 80, 0, 0, thick, height, depth, color);
+            addBox(offX, 65, 0, 80, thick, depth, color);
             break;
         case 'I':
-            addBox(offX, 130, 0, 80, thick, depth);
-            addBox(offX, 0, 0, 80, thick, depth);
-            addBox(offX + 30, 0, 0, thick, height, depth);
+            addBox(offX, 130, 0, 80, thick, depth, color);
+            addBox(offX, 0, 0, 80, thick, depth, color);
+            addBox(offX + 30, 0, 0, thick, height, depth, color);
             break;
         case 'J':
-            addArc(offX + 40, 40, 40, 20, 180, 360, 0, depth);
-            addBox(offX + 60, 40, 0, thick, 110, depth);
-            addBox(offX + 40, 130, 0, 60, thick, depth);
+            addArc(offX + 40, 40, 40, 20, 180, 360, 0, depth, color);
+            addBox(offX + 60, 40, 0, thick, 110, depth, color);
+            addBox(offX + 40, 130, 0, 60, thick, depth, color);
             break;
         case 'K':
-            addBox(offX, 0, 0, thick, height, depth);
-            addSharpLimb(offX+thick, 75, 10, offX+80, 150, 20, 0, depth);
-            addSharpLimb(offX+20, 75, 10, offX+90, 0, 20, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addSharpLimb(offX+thick, 75, 10, offX+80, 150, 20, 0, depth, color);
+            addSharpLimb(offX+20, 75, 10, offX+90, 0, 20, 0, depth, color);
             break;
         case 'L':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 0, 0, 80, thick, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 0, 0, 80, thick, depth, color);
             break;
         case 'M':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX + 100, 0, 0, thick, height, depth);
-            addSharpLimb(offX+thick, height, 15, offX+60, 40, 10, 0, depth);
-            addSharpLimb(offX+100, height, 15, offX+60, 40, 10, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX + 100, 0, 0, thick, height, depth, color);
+            addSharpLimb(offX+thick, height, 15, offX+60, 40, 10, 0, depth, color);
+            addSharpLimb(offX+100, height, 15, offX+60, 40, 10, 0, depth, color);
             break;
         case 'N':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX + 80, 0, 0, thick, height, depth);
-            addSharpLimb(offX, height, 20, offX+80, 0, 20, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX + 80, 0, 0, thick, height, depth, color);
+            addSharpLimb(offX, height, 20, offX+80, 0, 20, 0, depth, color);
             break;
         case 'O':
-            addArc(offX + 50, 75, 70, 50, 0, 360, 0, depth);
+            addArc(offX + 50, 75, 70, 50, 0, 360, 0, depth, color);
             break;
         case 'P':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 65, 0, 35, 15, depth);
-            addBox(offX, 130, 0, 35, 20, depth);
-            addArc(offX + 35, 107.5, 42.5, 24.5, -90, 90, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 65, 0, 35, 15, depth, color);
+            addBox(offX, 130, 0, 35, 20, depth, color);
+            addArc(offX + 35, 107.5, 42.5, 24.5, -90, 90, 0, depth, color);
             break;
         case 'Q':
-            addArc(offX + 50, 75, 70, 50, 0, 360, 0, depth);
-            addSharpLimb(offX+60, 40, 20, offX+100, 0, 20, 0, depth);
+            addArc(offX + 50, 75, 70, 50, 0, 360, 0, depth, color);
+            addSharpLimb(offX+60, 40, 20, offX+100, 0, 20, 0, depth, color);
             break;
         case 'R':
-            addBox(offX, 0, 0, thick, height, depth);
-            addBox(offX, 65, 0, 35, 15, depth); 
-            addBox(offX, 135, 0, 35, 15, depth); 
-            addArc(offX + 35, 107.5, 42.5, 26.5, -90, 90, 0, depth);
-            addSharpLimb(offX + 15, 75, 15, offX + 90, 0, 20, 0, depth);
+            addBox(offX, 0, 0, thick, height, depth, color);
+            addBox(offX, 65, 0, 35, 15, depth, color); 
+            addBox(offX, 135, 0, 35, 15, depth, color); 
+            addArc(offX + 35, 107.5, 42.5, 26.5, -90, 90, 0, depth, color);
+            addSharpLimb(offX + 15, 75, 15, offX + 90, 0, 20, 0, depth, color);
             break;
         case 'S':
-            addArc(offX + 45, 110, 45, 25, 30, 300, 0, depth);
-            addArc(offX + 45, 45, 45, 25, 210, 480, 0, depth);
+            addArc(offX + 45, 110, 45, 25, 30, 300, 0, depth, color);
+            addArc(offX + 45, 45, 45, 25, 210, 480, 0, depth, color);
             break;
         case 'T':
-            addBox(offX, 130, 0, 100, thick, depth);
-            addBox(offX + 40, 0, 0, thick, height, depth);
+            addBox(offX, 130, 0, 100, thick, depth, color);
+            addBox(offX + 40, 0, 0, thick, height, depth, color);
             break;
         case 'U':
-            addBox(offX, 40, 0, thick, 110, depth);
-            addBox(offX + 70, 40, 0, thick, 110, depth);
-            addArc(offX + 45, 40, 45, 25, 180, 360, 0, depth);
+            addBox(offX, 40, 0, thick, 110, depth, color);
+            addBox(offX + 70, 40, 0, thick, 110, depth, color);
+            addArc(offX + 45, 40, 45, 25, 180, 360, 0, depth, color);
             break;
         case 'V':
-            addSharpLimb(offX + 45, 0, 10, offX, height, 20, 0, depth);
-            addSharpLimb(offX + 45, 0, 10, offX + 90, height, 20, 0, depth);
+            addSharpLimb(offX + 45, 0, 10, offX, height, 20, 0, depth, color);
+            addSharpLimb(offX + 45, 0, 10, offX + 90, height, 20, 0, depth, color);
             break;
         case 'W':
-            addSharpLimb(offX, height, 20, offX + 25, 0, 15, 0, depth);
-            addSharpLimb(offX + 50, height, 15, offX + 25, 0, 15, 0, depth);
-            addSharpLimb(offX + 50, height, 15, offX + 75, 0, 15, 0, depth);
-            addSharpLimb(offX + 100, height, 20, offX + 75, 0, 15, 0, depth);
+            addSharpLimb(offX, height, 20, offX + 25, 0, 15, 0, depth, color);
+            addSharpLimb(offX + 50, height, 15, offX + 25, 0, 15, 0, depth, color);
+            addSharpLimb(offX + 50, height, 15, offX + 75, 0, 15, 0, depth, color);
+            addSharpLimb(offX + 100, height, 20, offX + 75, 0, 15, 0, depth, color);
             break;
         case 'X':
-            addSharpLimb(offX, 0, 20, offX + 80, height, 20, 0, depth);
-            addSharpLimb(offX + 80, 0, 20, offX, height, 20, 0, depth);
+            addSharpLimb(offX, 0, 20, offX + 80, height, 20, 0, depth, color);
+            addSharpLimb(offX + 80, 0, 20, offX, height, 20, 0, depth, color);
             break;
         case 'Y':
-            addSharpLimb(offX + 40, 70, 10, offX, height, 20, 0, depth);
-            addSharpLimb(offX + 40, 70, 10, offX + 80, height, 20, 0, depth);
-            addBox(offX + 35, 0, 0, 20, 80, depth);
+            addSharpLimb(offX + 40, 70, 10, offX, height, 20, 0, depth, color);
+            addSharpLimb(offX + 40, 70, 10, offX + 80, height, 20, 0, depth, color);
+            addBox(offX + 35, 0, 0, 20, 80, depth, color);
             break;
         case 'Z':
-            addBox(offX, 130, 0, 90, thick, depth);           // Top bar
-            addBox(offX, 0, 0, 120, thick, depth);            // Bottom bar 
-            addSharpLimb(offX, 0, 30, offX + 90, 150, 30, 0, depth);
+            addBox(offX, 130, 0, 90, thick, depth, color);           // Top bar
+            addBox(offX, 0, 0, 120, thick, depth, color);            // Bottom bar 
+            addSharpLimb(offX, 0, 30, offX + 90, 150, 30, 0, depth, color);
             break;
         default:
-            addBox(offX, 0, 0, 80, 150, depth);
+            addBox(offX, 0, 0, 80, 150, depth, color);
             break;
     }
   }
@@ -439,8 +532,9 @@ function drawWord(gl, word) {
     // Word layout
     let offsetX = 0;
     for (let i = 0; i < word.length; i++) {
-        addLetter(word[i], offsetX);
-        offsetX += 160; 
+        let rgb = hexToRgbNorm(letterColors[i] || "#FF0000");
+        addLetter(word[i], offsetX, rgb);
+        offsetX += 160;
     }
 
     // Centering Logic
@@ -482,25 +576,20 @@ function drawWord(gl, word) {
 }
 
 function render() {
-    // Cancel animation frame
-    if(animationFlag){
-        animationFlag = false;
-        window.cancelAnimationFrame(animationFrame);
-    }
-
-    // Clear color and depth buffer
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // Use camera zoom from controls to adjust orthographic frustum
     var zoom = 1.0;
     if (typeof getControls === 'function') {
         const c = getControls();
         if (c && c.cameraZoom) zoom = c.cameraZoom;
     }
-    const left = -600 / zoom;
-    const right = 800 / zoom;
-    const top = 600 / zoom;
-    const bottom = -500 / zoom;
+
+    // Use canvas width and height dynamically to center projection
+    const left = -canvas.width / 2 / zoom;
+    const right = canvas.width / 2 / zoom;
+    const bottom = -canvas.height / 2 / zoom;
+    const top = canvas.height / 2 / zoom;
+
     const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
@@ -612,10 +701,10 @@ function updateAnimationFrame(){
         const c = getControls();
         if (c && c.cameraZoom) zoom = c.cameraZoom;
     }
-    const left = -600 / zoom;
-    const right = 800 / zoom;
-    const top = 600 / zoom;
-    const bottom = -500 / zoom;
+    const left = -canvas.width / 2 / zoom;
+    const right = canvas.width / 2 / zoom;
+    const bottom = -canvas.height / 2 / zoom;
+    const top = canvas.height / 2 / zoom;
     const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
