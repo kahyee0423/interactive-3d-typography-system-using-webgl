@@ -228,7 +228,10 @@ function applyPresetColor(colorName) {
                 drawWord(gl, word);
             }
             if (typeof render === 'function') render();
-        } catch (e) { /* ignore */ }
+        }
+        catch (e) {
+            console.warn('Redraw failed in applyPresetColor:', e);
+        }
     }
 }
 
