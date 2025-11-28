@@ -44,6 +44,57 @@ window.onload = function init() {
     updateColorPickers(); 
     drawWord(gl, currentWord); // By default word shown
     render();
+
+    // Ensure layout and canvas size are correct on load
+    try { 
+        if (typeof window.resize === 'function') window.resize(); 
+    } 
+    catch (e) { 
+        console.warn('window.resize failed during init:', e);
+    }
+};
+
+// Attach handler to window resize to reflow UI and update viewport
+window.addEventListener('resize', function() {
+    try { if (typeof window.resize === 'function') window.resize(); } catch (e) {}
+});
+
+// Responsive reorder handler: on small screens stack as: left sidebar -> canvas -> right sidebar
+window.resize = function() {
+    const container = document.querySelector('.container');
+    const leftSidebar = document.querySelector('.sidebar');
+    const canvasContainer = document.querySelector('.canvas-container');
+    const rightSidebar = document.querySelector('.right-sidebar');
+    if (!container || !leftSidebar || !canvasContainer || !rightSidebar) return;
+
+    if (window.innerWidth <= 1024) {
+        // Desired order for small screens: left sidebar (top), canvas, right sidebar (below canvas)
+        if (container.firstElementChild !== leftSidebar) container.insertBefore(leftSidebar, container.firstChild);
+        if (leftSidebar.nextElementSibling !== canvasContainer) container.insertBefore(canvasContainer, leftSidebar.nextElementSibling);
+        if (container.lastElementChild !== rightSidebar) container.appendChild(rightSidebar);
+    } else {
+        // Restore original desktop order: left sidebar | canvas | right sidebar
+        if (container.firstElementChild !== leftSidebar) container.insertBefore(leftSidebar, container.firstChild);
+        if (container.children[1] !== canvasContainer) container.insertBefore(canvasContainer, container.children[1] || null);
+        if (container.lastElementChild !== rightSidebar) container.appendChild(rightSidebar);
+    }
+
+    // Update canvas backing size and WebGL viewport for sharp rendering
+    try {
+        const canvasEl = document.getElementById('gl-canvas');
+        if (canvasEl && gl) {
+            const dpr = window.devicePixelRatio || 1;
+            const displayWidth = Math.max(1, Math.floor(canvasEl.clientWidth * dpr));
+            const displayHeight = Math.max(1, Math.floor(canvasEl.clientHeight * dpr));
+            if (canvasEl.width !== displayWidth || canvasEl.height !== displayHeight) {
+                canvasEl.width = displayWidth;
+                canvasEl.height = displayHeight;
+                gl.viewport(0, 0, displayWidth, displayHeight);
+            }
+        }
+    } catch (e) { console.warn('window.resize failed:', e); }
+
+    if (typeof render === 'function') render();
 };
 
 // Retrive elements from HTML and store to corresponding variables

@@ -3,7 +3,7 @@ var controls = {
     extrusionDepth: 0.5,        // Extrusion depth of 3D text (0.1 - 2.0)
     animationSpeed: 1.0,        // Speed of animation (0.1 - 3.0)
     cameraZoom: 1.0,            // Camera zoom level (0.5 - 3.0)
-    logoColor: [1.0, 0.0, 0.0], // RGB color of logo (default: red)
+    logoColor: [1.0, 0.0, 0.0]  // RGB color of logo (default: red)
 };
 
 // Initialize all UI controls
@@ -24,10 +24,7 @@ function initializeControls() {
                     drawWord(gl, word);
                 }
                 if (typeof render === 'function') render();
-            } 
-            catch (e) { 
-                console.warn('Redraw failed:', e); 
-            }
+            } catch (e) { console.warn('Redraw failed:', e); }
         });
     }
 
@@ -52,12 +49,11 @@ function initializeControls() {
             console.log("Camera Zoom: " + controls.cameraZoom);
             // Re-render to apply camera zoom change
             try { 
-                if (typeof render === 'function') 
-                    render(); 
-                } 
-                catch (e) { 
-                    console.warn(e); 
-                }
+                if (typeof render === 'function') render(); 
+            } 
+            catch (e) { 
+                console.warn(e); 
+            }
         });
     }
 
@@ -77,12 +73,8 @@ function initializeControls() {
                         document.getElementById('wordInput').value.toUpperCase().trim() : 'RGBA';
                     drawWord(gl, word);
                 }
-                if (typeof render === 'function') 
-                    render();
-            } 
-            catch (e) { 
-                console.warn('Redraw failed:', e); 
-            }
+                if (typeof render === 'function') render();
+            } catch (e) { console.warn('Redraw failed:', e); }
         });
     }
 
@@ -101,10 +93,7 @@ function initializeControls() {
                     drawWord(gl, word);
                 }
                 if (typeof render === 'function') render();
-            } 
-            catch (e) { 
-                console.warn('Redraw failed:', e); 
-            }
+            } catch (e) { console.warn('Redraw failed:', e); }
         });
     });
 
@@ -117,10 +106,7 @@ function initializeControls() {
                 if (typeof gl !== 'undefined') gl.clearColor(rgb.r / 255, rgb.g / 255, rgb.b / 255, 1.0);
                 console.log("Background Color changed");
                 if (typeof render === 'function') render();
-            } 
-            catch (e) { 
-                console.warn(e); 
-            }
+            } catch (e) { console.warn(e); }
         });
     }
 
@@ -131,6 +117,8 @@ function initializeControls() {
             resetAllControls();
         });
     }
+
+    
 
     console.log("Controls initialized successfully");
     // Ensure displays reflect initial control values
@@ -207,7 +195,8 @@ function hexToRgb(hex) {
             g: parseInt(result[2], 16),
             b: parseInt(result[3], 16)
         };
-    } else {
+    } 
+    else {
         // Fallback to red if parse fails
         return { r: 255, g: 0, b: 0 };
     }
@@ -221,9 +210,7 @@ function applyPresetColor(colorName) {
         'blue': [0.0, 0.0, 1.0],
         'yellow': [1.0, 1.0, 0.0],
         'cyan': [0.0, 1.0, 1.0],
-        'magenta': [1.0, 0.0, 1.0],
-        'white': [1.0, 1.0, 1.0],
-        'black': [0.0, 0.0, 0.0],
+        'magenta': [1.0, 0.0, 1.0]
     };
 
     if (presetColors[colorName]) {
@@ -241,9 +228,7 @@ function applyPresetColor(colorName) {
                 drawWord(gl, word);
             }
             if (typeof render === 'function') render();
-        } catch (e) {
-            console.warn('applyPresetColor: redraw failed', e);
-        }
+        } catch (e) { /* ignore */ }
     }
 }
 
@@ -290,10 +275,7 @@ function resetAllControls() {
             drawWord(gl, word);
         }
         if (typeof render === 'function') render();
-    } 
-    catch (e) { 
-        console.warn('Redraw failed:', e); 
-    }
+    } catch (e) { console.warn('Redraw failed:', e); }
 
     console.log("All controls reset to default values");
 }

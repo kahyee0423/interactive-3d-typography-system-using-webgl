@@ -541,20 +541,16 @@ canvas:hover {
 @media (max-width: 768px) {
     .container {
         grid-template-columns: 1fr; /* mobile: single column */
-        grid-auto-flow: row;
         padding: 10px;
     }
-
-    /* Stack: left sidebar, canvas, then right sidebar (source order in DOM) */
-    .sidebar, .canvas-container, .right-sidebar {
-        width: 100%;
+    /* Show right sidebar below canvas on small phones so per-letter
+       colour controls remain available. It will span full width. */
+    .right-sidebar {
         display: block;
-    }
-
-    /* Make sidebars scrollable instead of overflowing */
-    .sidebar, .right-sidebar {
-        max-height: 35vh;
-        overflow-y: auto;
+        width: 100%;
+        max-height: none;
+        box-sizing: border-box;
+        margin-top: 12px;
     }
 }
 
