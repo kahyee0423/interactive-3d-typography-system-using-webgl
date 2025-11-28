@@ -24,7 +24,10 @@ function initializeControls() {
                     drawWord(gl, word);
                 }
                 if (typeof render === 'function') render();
-            } catch (e) { console.warn('Redraw failed:', e); }
+            } 
+            catch (e) { 
+                console.warn('Redraw failed:', e); 
+            }
         });
     }
 
@@ -48,7 +51,13 @@ function initializeControls() {
             updateZoomDisplay(this.value);
             console.log("Camera Zoom: " + controls.cameraZoom);
             // Re-render to apply camera zoom change
-            try { if (typeof render === 'function') render(); } catch (e) { console.warn(e); }
+            try { 
+                if (typeof render === 'function') 
+                    render(); 
+                } 
+                catch (e) { 
+                    console.warn(e); 
+                }
         });
     }
 
@@ -68,8 +77,12 @@ function initializeControls() {
                         document.getElementById('wordInput').value.toUpperCase().trim() : 'RGBA';
                     drawWord(gl, word);
                 }
-                if (typeof render === 'function') render();
-            } catch (e) { console.warn('Redraw failed:', e); }
+                if (typeof render === 'function') 
+                    render();
+            } 
+            catch (e) { 
+                console.warn('Redraw failed:', e); 
+            }
         });
     }
 
@@ -88,7 +101,10 @@ function initializeControls() {
                     drawWord(gl, word);
                 }
                 if (typeof render === 'function') render();
-            } catch (e) { console.warn('Redraw failed:', e); }
+            } 
+            catch (e) { 
+                console.warn('Redraw failed:', e); 
+            }
         });
     });
 
@@ -101,7 +117,10 @@ function initializeControls() {
                 if (typeof gl !== 'undefined') gl.clearColor(rgb.r / 255, rgb.g / 255, rgb.b / 255, 1.0);
                 console.log("Background Color changed");
                 if (typeof render === 'function') render();
-            } catch (e) { console.warn(e); }
+            } 
+            catch (e) { 
+                console.warn(e); 
+            }
         });
     }
 
@@ -222,7 +241,9 @@ function applyPresetColor(colorName) {
                 drawWord(gl, word);
             }
             if (typeof render === 'function') render();
-        } catch (e) { /* ignore */ }
+        } catch (e) {
+            console.warn('applyPresetColor: redraw failed', e);
+        }
     }
 }
 
@@ -269,7 +290,10 @@ function resetAllControls() {
             drawWord(gl, word);
         }
         if (typeof render === 'function') render();
-    } catch (e) { console.warn('Redraw failed:', e); }
+    } 
+    catch (e) { 
+        console.warn('Redraw failed:', e); 
+    }
 
     console.log("All controls reset to default values");
 }
