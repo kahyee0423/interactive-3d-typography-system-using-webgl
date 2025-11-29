@@ -438,7 +438,7 @@ function generateLogo() {
     render();
 }
 
-    function initializeLetterFaceColors() {
+function initializeLetterFaceColors() {
         letterFaceColors = [];
         const defaultColors = {
             front: "#FF0000",
@@ -552,25 +552,25 @@ function drawWord(gl, word) {
 
     let currentFaceVertexOffset = 0;
 
-    // INTERCHANGED: BACK face is now drawn as front
+    // BACK face 
     pushFaceCorners(
         [vBack2[0], vBack2[1], vBack2[2]],
         [vBack1[0], vBack1[1], vBack1[2]],
         [vBack4[0], vBack4[1], vBack4[2]],
         [vBack3[0], vBack3[1], vBack3[2]],
-        getFaceColor('back')  // Using back color for what was visually the front
+        getFaceColor('back')  
     );
 
-    // INTERCHANGED: FRONT face is now drawn as back
+    // FRONT face
     pushFaceCorners(
         [vFront1[0], vFront1[1], vFront1[2]],
         [vFront2[0], vFront2[1], vFront2[2]],
         [vFront3[0], vFront3[1], vFront3[2]],
         [vFront4[0], vFront4[1], vFront4[2]],
-        getFaceColor('front')  // Using front color for what was visually the back
+        getFaceColor('front') 
     );
 
-    // BOTTOM face (unchanged)
+    // BOTTOM face 
     pushFaceCorners(
         [vFront1[0], vFront1[1], vFront1[2]],
         [vBack1[0], vBack1[1], vBack1[2]],
@@ -579,7 +579,7 @@ function drawWord(gl, word) {
         getFaceColor('bottom')
     );
 
-    // RIGHT face (unchanged)
+    // RIGHT face
     pushFaceCorners(
         [vFront2[0], vFront2[1], vFront2[2]],
         [vBack2[0], vBack2[1], vBack2[2]],
@@ -588,7 +588,7 @@ function drawWord(gl, word) {
         getFaceColor('right')
     );
 
-    // TOP face (unchanged)
+    // TOP face
     pushFaceCorners(
         [vFront3[0], vFront3[1], vFront3[2]],
         [vBack3[0], vBack3[1], vBack3[2]],
@@ -597,7 +597,7 @@ function drawWord(gl, word) {
         getFaceColor('top')
     );
 
-    // LEFT face (unchanged)
+    // LEFT face 
     pushFaceCorners(
         [vFront4[0], vFront4[1], vFront4[2]],
         [vBack4[0], vBack4[1], vBack4[2]],
@@ -607,7 +607,6 @@ function drawWord(gl, word) {
     );
 }
 
-    // Similarly modify addBox to pass color
     function addBox(x, y, z, w, h, d, color, letterIndex) {
         let p1 = [x, y];
         let p2 = [x + w, y];
@@ -616,7 +615,7 @@ function drawWord(gl, word) {
         addPrism(p1, p2, p3, p4, z, d, color, letterIndex);
     }
 
-    // The Arc (For Curves)
+    // The Arc function
     function addArc(cx, cy, rOuter, rInner, startDeg, endDeg, z, d, color, letterIndex) {
         var steps = Math.ceil(Math.abs(endDeg - startDeg) / 10); 
         if(steps < 2) steps = 2;
@@ -832,21 +831,6 @@ function drawWord(gl, word) {
     indexCount = indices.length;
 }
 
-function render() {
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    // Calculate ModelView (Position/Rotation)
-    // This still happens every frame because objects move
-    modelViewMatrix = mat4();
-    modelViewMatrix = mult(rotateY(25), rotateX(20));
-    
-    // Send ModelView to shader
-    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
-
-    // Draw
-    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
-}
-
 function updateProjectionMatrix() {
     if (typeof getControls === 'function') {
         const c = getControls();
@@ -860,6 +844,19 @@ function updateProjectionMatrix() {
 
     projectionMatrix = ortho(left, right, top, bottom, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+}
+
+function render() {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    
+    modelViewMatrix = mat4();
+    modelViewMatrix = mult(rotateY(25), rotateX(20));
+    
+    // Send ModelView to shader
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
+
+    // Draw
+    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
 }
 
 // Handle word animation sequences
