@@ -15,6 +15,8 @@ var backgroundFile;
 var theta = [0,0,0], move = [0, 0, 0];
 var animationFlag = false, animationFrame = 0, animationSequence = 0, scaleNum = 1;
 var mvDiagonalFlag = false, pathSeq = 0;
+var projectionMatrix;
+var zoom = 1.0;
 
 var positions = [];
 var colors = [];
@@ -27,6 +29,7 @@ window.onload = function init() {
     initializeLetterFaceColors();
     updateColorPickers();
     drawWord(gl, currentWord);  
+    updateProjectionMatrix(); 
     render();
 
     // Resize safeguard
@@ -84,6 +87,8 @@ window.addEventListener('resize', function() {
         catch (e) {
             console.warn('window.resize handler failed:', e);
         }
+    updateProjectionMatrix(); // Recalculate aspect ratio
+    render();
 });
 
 // On small screens stack as: left sidebar -> canvas -> right sidebar
@@ -167,6 +172,11 @@ function getUIElement() {
         // Redraw
         drawWord(gl, currentWord);
         render();
+    };
+
+    document.getElementById("cameraZoomSlider").oninput = function() {
+        updateProjectionMatrix(); // Update matrix immediately
+        render(); // Re-draw the scene
     };
 
     // left sidebar: preset color (whole word)
@@ -825,26 +835,31 @@ function drawWord(gl, word) {
 function render() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    var zoom = 1.0;
+    // Calculate ModelView (Position/Rotation)
+    // This still happens every frame because objects move
+    modelViewMatrix = mat4();
+    modelViewMatrix = mult(rotateY(25), rotateX(20));
+    
+    // Send ModelView to shader
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
+
+    // Draw
+    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+}
+
+function updateProjectionMatrix() {
     if (typeof getControls === 'function') {
         const c = getControls();
         if (c && c.cameraZoom) zoom = c.cameraZoom;
     }
 
-    // Use canvas width and height dynamically to center projection
     const left = -canvas.width / 2 / zoom;
     const right = canvas.width / 2 / zoom;
     const bottom = -canvas.height / 2 / zoom;
     const top = canvas.height / 2 / zoom;
 
-    const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
+    projectionMatrix = ortho(left, right, top, bottom, -800, 800);
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
-
-    modelViewMatrix = mat4();
-    modelViewMatrix = mult(rotateY(25), rotateX(20));
-    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
-
-    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
 }
 
 // Handle word animation sequences
