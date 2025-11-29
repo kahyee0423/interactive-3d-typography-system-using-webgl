@@ -920,8 +920,7 @@ function updateAnimationFrame(){
     modelViewMatrix = mult(modelViewMatrix, rotateX(20));
     modelViewMatrix = mult(modelViewMatrix, rotateZ(theta[2]));
     modelViewMatrix = mult(modelViewMatrix, scale(scaleNum, scaleNum, 1));
-    modelViewMatrix = mult(modelViewMatrix, rotateY(theta[1])); 
-    modelViewMatrix = mult(modelViewMatrix, rotateX(theta[0]));    
+    modelViewMatrix = mult(modelViewMatrix, rotateY(theta[1]));    
 
     // Update projection as well in case camera zoom changed
     var zoom = 1.0;
