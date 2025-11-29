@@ -16,8 +16,28 @@ var theta = [0,0,0], move = [0, 0, 0];
 var animationFlag = false, animationFrame = 0, animationSequence = 0, scaleNum = 1;
 var mvDiagonalFlag = false, pathSeq = 0;
 
+var positions = [];
+var colors = [];
+var indices = [];
+
 // Initialize WebGL when the window finishes loading
 window.onload = function init() {
+    configWebGL();
+    getUIElement();
+    initializeLetterFaceColors();
+    updateColorPickers();
+    drawWord(gl, currentWord);  
+    render();
+
+    // Resize safeguard
+    try { 
+        if (typeof window.resize === 'function') window.resize(); 
+    } catch (e) { 
+        console.warn('window.resize failed during init:', e);
+    }
+};
+
+function configWebGL() {
     canvas = document.getElementById("gl-canvas");
     gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
     if (!gl) {
@@ -25,34 +45,35 @@ window.onload = function init() {
         return;
     }
 
-    gl.viewport(0, 0, canvas.width, canvas.height); 
+    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0.0, 0.0, 0.0, 0.0);
     gl.enable(gl.DEPTH_TEST);
 
-    // Load and activate shaders
+    // Shader program
     program = initShaders(gl, "vertex-shader", "fragment-shader");
     gl.useProgram(program);
-    
-    vPosition = gl.getAttribLocation(program, "vPosition");
-    vColor = gl.getAttribLocation(program, "vColor");
 
+    posBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+
+    vPosition = gl.getAttribLocation(program, "vPosition");
+    gl.vertexAttribPointer(vPosition, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vPosition);
+
+    colBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
+
+    vColor = gl.getAttribLocation(program, "vColor");
+    gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vColor);
+
+    indexBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+
+    // Uniform locations
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
-
-    initializeLetterFaceColors();
-    getUIElement();
-    updateColorPickers(); 
-    drawWord(gl, currentWord); // By default word shown
-    render();
-
-    // Ensure layout and canvas size are correct on load
-    try { 
-        if (typeof window.resize === 'function') window.resize(); 
-    } 
-    catch (e) { 
-        console.warn('window.resize failed during init:', e);
-    }
-};
+}
 
 // Attach handler to window resize to reflow UI and update viewport
 window.addEventListener('resize', function() {
@@ -426,9 +447,9 @@ function generateLogo() {
 
 // Function called in init() and generateLogo()
 function drawWord(gl, word) {
-    const positions = [];
-    const indices = [];
-    const colors = [];
+    positions = [];
+    indices = [];
+    colors = [];
 
     // Control Retrievals
     var depthScale = 0.5;
@@ -786,20 +807,18 @@ function drawWord(gl, word) {
         // The negative sign here fixes the inversion issue
         positions[i+1] = -(positions[i+1] - centerY); 
     }
-
-    // Upload buffers
-    posBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
 
-    colBuffer = gl.createBuffer();
+    // 2. Upload colors
     gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STATIC_DRAW);
 
-    indexBuffer = gl.createBuffer();
+    // 3. Upload indices
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
-
+    
+    // 4. Update index count for render
     indexCount = indices.length;
 }
 
@@ -825,15 +844,6 @@ function render() {
     modelViewMatrix = mult(rotateY(25), rotateX(20));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
-    gl.vertexAttribPointer(vPosition, 3, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(vPosition);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
-    gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(vColor);
-
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
 }
 
