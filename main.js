@@ -819,15 +819,15 @@ function drawWord(gl, word) {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
 
-    // 2. Upload colors
+    // Upload colors
     gl.bindBuffer(gl.ARRAY_BUFFER, colBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STATIC_DRAW);
 
-    // 3. Upload indices
+    // Upload indices
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
     
-    // 4. Update index count for render
+    // Update index count for render
     indexCount = indices.length;
 }
 
@@ -945,17 +945,7 @@ function updateAnimationFrame(){
     modelViewMatrix = mult(modelViewMatrix, rotateY(theta[1]));    
 
     // Update projection as well in case camera zoom changed
-    var zoom = 1.0;
-    if (typeof getControls === 'function') {
-        const c = getControls();
-        if (c && c.cameraZoom) zoom = c.cameraZoom;
-    }
-    const left = -canvas.width / 2 / zoom;
-    const right = canvas.width / 2 / zoom;
-    const bottom = -canvas.height / 2 / zoom;
-    const top = canvas.height / 2 / zoom;
-    const projectionMatrix = ortho(left, right, top, bottom, -800, 800);
-    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+    updateProjectionMatrix();
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
 
